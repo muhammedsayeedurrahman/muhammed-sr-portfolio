@@ -171,7 +171,7 @@ export function renderHomePage(): string {
 
             <!-- Layer 7: Interactive Video Controls -->
             <div class="hero-video-controls" aria-label="Hero video controls">
-              <span id="hero-stage-label" class="hero-stage-label">01 / SPACE TO CORRIDOR</span>
+              <span id="hero-stage-label" class="hero-stage-label" aria-live="polite">01 / SPACE TO CORRIDOR</span>
               <button
                 id="hero-play-toggle"
                 class="hero-control-pill"
@@ -227,7 +227,7 @@ export function renderHomePage(): string {
           <canvas id="reel-ribbon-canvas"></canvas>
         </div>
 
-        <div id="home-reel-video-container" class="cursor-target" data-open-reel="true" data-cursor-label="PLAY REEL" data-reveal>
+        <div id="home-reel-video-container" class="cursor-target" data-dark-section="true" data-open-reel="true" data-cursor-label="PLAY REEL" data-reveal>
           <div class="reel-marquee-bar" aria-hidden="true">
             <div class="reel-marquee-track">
               <span>${marqueeChunk.repeat(6)}</span>
@@ -304,7 +304,7 @@ export function renderHomePage(): string {
       </section>
 
       <section id="home-goal-3d" class="section">
-        <div id="home-goal-3d-viewport" data-cursor-label="CLICK TO SCATTER">
+        <div id="home-goal-3d-viewport" data-dark-section="true" data-cursor-label="CLICK TO SCATTER">
           <div class="goal-3d-hud">
             <span class="goal-3d-badge">INTERACTIVE WEBGL2 · SCREENPAINT + PHYSICS</span>
             <span class="goal-3d-hint">MOVE CURSOR TO REPEL · CLICK TO SCATTER &amp; SHIFT PALETTE</span>
@@ -489,7 +489,17 @@ export function renderProjectDetailPage(slug: string): string {
         ${
           project.image
             ? `<div class="project-detail-hero-card"><img src="${project.image}" alt="${escapeHtml(project.name)}" /></div>`
-            : ""
+            : `<div class="project-detail-hero-card project-detail-schematic">
+                <div class="schematic-meta">${escapeHtml(project.tagsLine)}</div>
+                <div class="schematic-flow">
+                  <span class="schematic-node">INPUT SIGNAL</span>
+                  <span class="schematic-arrow">→</span>
+                  <span class="schematic-node is-accent">${escapeHtml(project.stackShort.toUpperCase())}</span>
+                  <span class="schematic-arrow">→</span>
+                  <span class="schematic-node">${escapeHtml(project.headline ? project.headline.value : "VERIFIED OUTPUT")}</span>
+                </div>
+                ${project.headline ? `<div class="schematic-caption">${escapeHtml(project.headline.label)}</div>` : ""}
+              </div>`
         }
 
         <div class="project-detail-body">
@@ -498,13 +508,17 @@ export function renderProjectDetailPage(slug: string): string {
             <p>${escapeHtml(project.problem)}</p>
           </div>
           <div class="detail-block">
-            <h3>02 / Approach</h3>
+            <h3>02 / Technical Approach &amp; Architecture</h3>
             <p>${escapeHtml(project.approach)}</p>
           </div>
           <div class="detail-block">
-            <h3>03 / Measured Result</h3>
+            <h3>03 / Measured Results &amp; Evaluation</h3>
             <p>${escapeHtml(project.result)}</p>
-            ${project.note ? `<p style="margin-top:12px;opacity:0.65;font-size:0.88rem;">${escapeHtml(project.note)}</p>` : ""}
+            ${project.note ? `<p style="margin-top:12px;opacity:0.7;font-size:0.88rem;">Note: ${escapeHtml(project.note)}</p>` : ""}
+          </div>
+          <div class="detail-block">
+            <h3>04 / Implementation Stack</h3>
+            <p style="font-family:var(--font-mono);font-size:0.86rem;line-height:1.7;">${escapeHtml(project.stack)}</p>
           </div>
         </div>
       </section>

@@ -140,29 +140,37 @@ function bindHeroVideoControls(): void {
 }
 
 let reelRaf = 0;
+let reelObserver: IntersectionObserver | null = null;
+
+function stopReelCanvas(): void {
+  cancelAnimationFrame(reelRaf);
+  reelRaf = 0;
+  reelObserver?.disconnect();
+  reelObserver = null;
+}
 
 function startReelCanvas(): void {
-  cancelAnimationFrame(reelRaf);
+  stopReelCanvas();
   const rc = document.getElementById("reel-canvas") as HTMLCanvasElement | null;
   if (!rc) return;
   const ctx = rc.getContext("2d");
   if (!ctx) return;
 
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   let t = 0;
-  const draw = () => {
-    reelRaf = requestAnimationFrame(draw);
+  let isVisible = false;
+
+  const renderOnce = () => {
     const rect = rc.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     if (rc.width !== Math.floor(rect.width) || rc.height !== Math.floor(rect.height)) {
       rc.width = Math.floor(rect.width);
       rc.height = Math.floor(rect.height);
     }
-    t += 0.014;
     const w = rc.width;
     const h = rc.height;
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle animated isometric telemetry grid + flowing signal waves
     ctx.strokeStyle = "rgba(26, 47, 251, 0.28)";
     ctx.lineWidth = 1;
     const step = 42;
@@ -180,10 +188,14 @@ function startReelCanvas(): void {
       ctx.stroke();
     }
 
-    // Flowing glowing ribbon curves
     for (let k = 0; k < 3; k++) {
       ctx.beginPath();
-      ctx.strokeStyle = k === 0 ? "rgba(0, 240, 255, 0.55)" : k === 1 ? "rgba(26, 47, 251, 0.65)" : "rgba(193, 255, 0, 0.35)";
+      ctx.strokeStyle =
+        k === 0
+          ? "rgba(0, 240, 255, 0.55)"
+          : k === 1
+            ? "rgba(26, 47, 251, 0.65)"
+            : "rgba(193, 255, 0, 0.35)";
       ctx.lineWidth = 2;
       for (let x = 0; x <= w; x += 8) {
         const y =
@@ -196,7 +208,42 @@ function startReelCanvas(): void {
       ctx.stroke();
     }
   };
-  reelRaf = requestAnimationFrame(draw);
+
+  const loop = () => {
+    if (!isVisible || document.hidden || reduceMotion) {
+      reelRaf = 0;
+      return;
+    }
+    reelRaf = requestAnimationFrame(loop);
+    t += 0.014;
+    renderOnce();
+  };
+
+  reelObserver = new IntersectionObserver(
+    (entries) => {
+      isVisible = Boolean(entries[0]?.isIntersecting);
+      if (isVisible && !document.hidden) {
+        if (reduceMotion) renderOnce();
+        else if (!reelRaf) reelRaf = requestAnimationFrame(loop);
+      } else {
+        cancelAnimationFrame(reelRaf);
+        reelRaf = 0;
+      }
+    },
+    { rootMargin: "100px 0px" }
+  );
+  reelObserver.observe(rc);
+  renderOnce();
+}
+
+function updateSeoMeta(pathname: string, title: string, description: string): void {
+  document.title = title;
+  const descEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+  if (descEl) descEl.content = description;
+  const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonicalEl) {
+    canonicalEl.href = `https://muhammed-sr-portfolio.vercel.app${pathname === "/" ? "/" : pathname}`;
+  }
 }
 
 function setMenuOpen(open: boolean): void {
@@ -263,12 +310,18 @@ function mountRoute(pathname: string): void {
 
   ribbon.destroy();
   motion.destroy();
+  stopReelCanvas();
 
   if (clean === "/") {
     pageContainer.innerHTML = renderHomePage();
     engine.setStage("none");
     startReelCanvas();
     bindHeroVideoControls();
+    updateSeoMeta(
+      "/",
+      "Muhammed Sayeedur Rahman — Applied AI & Systems Engineer",
+      "Applied AI & Systems Engineer in Chennai building on-device vision, sensor fusion, multilingual voice AI, medical imaging, and RL systems."
+    );
 
     const ribbonCanvas = document.getElementById("reel-ribbon-canvas") as HTMLCanvasElement | null;
     if (ribbonCanvas) ribbon.mount(ribbonCanvas);
@@ -278,9 +331,19 @@ function mountRoute(pathname: string): void {
   } else if (clean === "/about") {
     pageContainer.innerHTML = renderAboutPage();
     engine.setStage("about");
+    updateSeoMeta(
+      "/about",
+      "About — Muhammed Sayeedur Rahman",
+      "Background, capabilities, internships at Jaay Technology & Medfits, and 7 hackathon builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, and iQOO."
+    );
   } else if (clean === "/projects") {
     pageContainer.innerHTML = renderProjectsPage();
     engine.setStage("none");
+    updateSeoMeta(
+      "/projects",
+      "Projects (18) — Muhammed Sayeedur Rahman",
+      "18 applied AI, systems engineering, on-device vision, NLP, and web projects with leakage-controlled evaluation."
+    );
   } else if (clean.startsWith("/projects/")) {
     const slug = clean.replace("/projects/", "");
     const proj = projects.find((p) => p.slug === slug) ?? projects[0];
@@ -289,14 +352,29 @@ function mountRoute(pathname: string): void {
     document.documentElement.style.setProperty("--project-details-accent", proj.textColor);
     pageContainer.innerHTML = renderProjectDetailPage(slug);
     engine.setStage("none");
+    updateSeoMeta(
+      `/projects/${proj.slug}`,
+      `${proj.name} — Muhammed Sayeedur Rahman`,
+      `${proj.name}: ${proj.problem.slice(0, 145)}`
+    );
   } else if (clean === "/resume") {
     pageContainer.innerHTML = renderResumePage();
     engine.setStage("none");
+    updateSeoMeta(
+      "/resume",
+      "Resume — Muhammed Sayeedur Rahman",
+      "Official resume and curriculum vitae of Muhammed Sayeedur Rahman, Applied AI & Systems Engineer."
+    );
   } else {
     pageContainer.innerHTML = renderHomePage();
     engine.setStage("none");
     startReelCanvas();
     bindHeroVideoControls();
+    updateSeoMeta(
+      "/",
+      "Muhammed Sayeedur Rahman — Applied AI & Systems Engineer",
+      "Applied AI & Systems Engineer in Chennai building on-device vision, sensor fusion, multilingual voice AI, medical imaging, and RL systems."
+    );
   }
 
   motion.mount();

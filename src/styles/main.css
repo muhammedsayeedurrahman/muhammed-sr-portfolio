@@ -67,6 +67,31 @@ button {
   cursor: pointer;
 }
 
+:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 3px;
+}
+
+.skip-link {
+  position: fixed;
+  top: -80px;
+  left: 16px;
+  z-index: 300;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--color-blue);
+  color: var(--color-white);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
 /* Full-viewport WebGL2 canvas */
 #canvas {
   position: fixed;
@@ -677,13 +702,11 @@ body.theme-dark #scroll-indicator-bar {
   pointer-events: none;
 }
 
-/* Enforce <=3% crop limit: switch to object-fit: contain with feathered edge blend when viewport diverges from 16:9 */
+/* Enforce <=3% crop limit: switch to object-fit: contain when viewport diverges from 16:9 */
 @media (max-aspect-ratio: 15 / 9), (min-aspect-ratio: 17 / 9) {
   .hero-reel-video {
     object-fit: contain;
     object-position: 52% 50%;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 5%, #000 95%, transparent 100%);
   }
 }
 
@@ -876,6 +899,7 @@ body.theme-dark #scroll-indicator-bar {
   padding-top: clamp(72px, 10vw, 140px);
   padding-bottom: clamp(64px, 8vw, 120px);
   background: var(--color-off-white);
+  color: var(--color-black);
   position: relative;
   z-index: 3;
 }
@@ -893,6 +917,7 @@ body.theme-dark #scroll-indicator-bar {
   font-weight: 500;
   line-height: 0.95;
   letter-spacing: -0.04em;
+  color: var(--color-black);
 }
 
 #home-reel-content {
@@ -1040,6 +1065,7 @@ body.theme-dark #scroll-indicator-bar {
   padding-top: clamp(64px, 8vw, 120px);
   padding-bottom: clamp(72px, 10vw, 140px);
   background: var(--color-off-white);
+  color: var(--color-black);
   position: relative;
   z-index: 3;
 }
@@ -1213,6 +1239,7 @@ body.theme-dark #scroll-indicator-bar {
 /* ================= GOAL & 3D ASTRONAUT PORTAL TUNNEL ================= */
 #home-goal-intro {
   background: var(--color-off-white);
+  color: var(--color-black);
   padding-top: clamp(48px, 6vw, 90px);
   padding-bottom: clamp(64px, 8vw, 120px);
   position: relative;
@@ -1781,10 +1808,60 @@ body.theme-dark #scroll-indicator-bar {
   display: block;
 }
 
+.project-detail-schematic {
+  padding: clamp(32px, 5vw, 60px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%, color-mix(in srgb, var(--project-details-accent) 18%, transparent), transparent 65%),
+    rgba(255, 255, 255, 0.03);
+}
+
+.schematic-meta,
+.schematic-caption {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+
+.schematic-flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.schematic-node {
+  padding: 14px 22px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.schematic-node.is-accent {
+  border-color: var(--project-details-accent);
+  color: var(--project-details-accent);
+}
+
+.schematic-arrow {
+  opacity: 0.5;
+  font-family: var(--font-mono);
+}
+
 .project-detail-body {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 32px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 28px;
   margin-bottom: 56px;
 }
 

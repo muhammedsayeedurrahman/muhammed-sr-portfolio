@@ -13,19 +13,24 @@ export class WebGLEngine {
   private aboutScene: AboutParticlesScene;
   private screenPaint: ScreenPaintPass;
 
-  private activeStage: ActiveStage = "hero";
+  private activeStage: ActiveStage = "none";
   private tunnelProgress = 0;
   private raf = 0;
   private lastTime = 0;
+  private reduceMotion: boolean;
 
   constructor(canvas: HTMLCanvasElement) {
+    this.reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isMobile = window.matchMedia("(max-width: 768px)").matches;
+
     this.renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isMobile,
       alpha: false,
       powerPreference: "high-performance",
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const maxDpr = isMobile ? 1.25 : 1.75;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
 
@@ -42,22 +47,50 @@ export class WebGLEngine {
     this.resize();
     window.addEventListener("resize", this.resize);
     window.addEventListener("pointermove", this.onPointerMove, { passive: true });
-    this.start();
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
   }
 
   public setStage(stage: ActiveStage): void {
+    if (this.activeStage === stage) return;
     this.activeStage = stage;
+
+    if (stage === "none") {
+      this.stopLoop();
+      return;
+    }
+
+    if (this.reduceMotion) {
+      this.stopLoop();
+      this.renderFrame(1 / 60);
+    } else if (!document.hidden) {
+      this.startLoop();
+    }
   }
 
   public setTunnelProgress(progress: number): void {
     this.tunnelProgress = Math.max(0, Math.min(1, progress));
+    if (this.reduceMotion && this.activeStage === "tunnel") {
+      this.renderFrame(1 / 60);
+    }
   }
 
   public scatterHero(): void {
     this.heroScene.scatterAndCycleColor();
+    if (this.reduceMotion && this.activeStage === "hero") {
+      this.renderFrame(1 / 60);
+    }
   }
 
+  private onVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.stopLoop();
+    } else if (this.activeStage !== "none" && !this.reduceMotion) {
+      this.startLoop();
+    }
+  };
+
   private onPointerMove = (e: PointerEvent): void => {
+    if (this.activeStage === "none") return;
     const w = window.innerWidth;
     const h = window.innerHeight;
     const ndcX = (e.clientX / w) * 2 - 1;
@@ -70,45 +103,68 @@ export class WebGLEngine {
   private resize = (): void => {
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const isMobile = w <= 768;
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
     this.renderer.setSize(w, h, false);
     this.heroScene.resize(w, h);
     this.tunnelScene.resize(w, h);
     this.aboutScene.resize(w, h);
     this.screenPaint.resize(w, h, this.renderer);
+    if (this.activeStage !== "none") {
+      this.renderFrame(1 / 60);
+    }
   };
 
-  private start(): void {
+  private renderFrame(dt: number): void {
+    if (this.activeStage === "none") return;
+
+    const target = this.screenPaint.getSceneRenderTarget();
+    this.renderer.setRenderTarget(target);
+
+    if (this.activeStage === "hero") {
+      this.heroScene.update(dt);
+      this.renderer.render(this.heroScene.scene, this.heroScene.camera);
+    } else if (this.activeStage === "tunnel") {
+      this.tunnelScene.update(dt, this.tunnelProgress);
+      this.renderer.render(this.tunnelScene.scene, this.tunnelScene.camera);
+    } else if (this.activeStage === "about") {
+      this.aboutScene.update(dt);
+      this.renderer.render(this.aboutScene.scene, this.aboutScene.camera);
+    }
+
+    this.screenPaint.updateAndComposite(this.renderer, dt);
+  }
+
+  private startLoop(): void {
+    if (this.raf || this.activeStage === "none" || document.hidden || this.reduceMotion) return;
+    this.lastTime = 0;
     const tick = (now: number) => {
+      if (this.activeStage === "none" || document.hidden) {
+        this.raf = 0;
+        return;
+      }
       this.raf = requestAnimationFrame(tick);
       const dt = this.lastTime ? Math.min(0.05, (now - this.lastTime) / 1000) : 1 / 60;
       this.lastTime = now;
-
-      if (this.activeStage === "none") return;
-
-      const target = this.screenPaint.getSceneRenderTarget();
-      this.renderer.setRenderTarget(target);
-
-      if (this.activeStage === "hero") {
-        this.heroScene.update(dt);
-        this.renderer.render(this.heroScene.scene, this.heroScene.camera);
-      } else if (this.activeStage === "tunnel") {
-        this.tunnelScene.update(dt, this.tunnelProgress);
-        this.renderer.render(this.tunnelScene.scene, this.tunnelScene.camera);
-      } else if (this.activeStage === "about") {
-        this.aboutScene.update(dt);
-        this.renderer.render(this.aboutScene.scene, this.aboutScene.camera);
-      }
-
-      this.screenPaint.updateAndComposite(this.renderer, dt);
+      this.renderFrame(dt);
     };
-
     this.raf = requestAnimationFrame(tick);
   }
 
+  private stopLoop(): void {
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+    this.lastTime = 0;
+  }
+
   public destroy(): void {
-    cancelAnimationFrame(this.raf);
+    this.stopLoop();
     window.removeEventListener("resize", this.resize);
     window.removeEventListener("pointermove", this.onPointerMove);
+    document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    this.screenPaint.dispose();
     this.renderer.dispose();
   }
 }

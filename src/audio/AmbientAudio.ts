@@ -1,5 +1,6 @@
 /**
- * Procedural Web Audio ambient synth + animated sine-wave visualizer on #sound-wave-canvas.
+ * Procedural Web Audio ambient synth + demand-driven sine-wave visualizer.
+ * Pauses RAF automatically when muted & settled or when the browser tab is hidden.
  */
 export class AmbientAudio {
   private ctx: AudioContext | null = null;
@@ -8,10 +9,12 @@ export class AmbientAudio {
   private canvas: HTMLCanvasElement | null;
   private phase = 0;
   private amp = 0;
+  private raf = 0;
 
   constructor(canvas: HTMLCanvasElement | null) {
     this.canvas = canvas;
-    this.drawLoop();
+    document.addEventListener("visibilitychange", this.onVisibilityChange);
+    this.drawOnce();
   }
 
   public toggle(): void {
@@ -21,7 +24,6 @@ export class AmbientAudio {
       this.gain.gain.value = 0.0001;
       this.gain.connect(this.ctx.destination);
 
-      // Soft ambient drone chord (C2 + G2)
       const osc1 = this.ctx.createOscillator();
       const osc2 = this.ctx.createOscillator();
       const filter = this.ctx.createBiquadFilter();
@@ -51,10 +53,45 @@ export class AmbientAudio {
       this.gain.gain.cancelScheduledValues(now);
       this.gain.gain.linearRampToValueAtTime(this.isPlaying ? 0.045 : 0.0001, now + 0.35);
     }
+
+    this.startLoop();
   }
 
-  private drawLoop = (): void => {
-    requestAnimationFrame(this.drawLoop);
+  private onVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.stopLoop();
+    } else if (this.isPlaying) {
+      this.startLoop();
+    }
+  };
+
+  private startLoop(): void {
+    if (this.raf || document.hidden) return;
+    const tick = () => {
+      this.drawOnce();
+      if (!this.isPlaying && this.amp < 0.03) {
+        this.amp = 0;
+        this.drawOnce();
+        this.raf = 0;
+        return;
+      }
+      if (!document.hidden) {
+        this.raf = requestAnimationFrame(tick);
+      } else {
+        this.raf = 0;
+      }
+    };
+    this.raf = requestAnimationFrame(tick);
+  }
+
+  private stopLoop(): void {
+    if (this.raf) {
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+    }
+  }
+
+  private drawOnce(): void {
     if (!this.canvas) return;
     const ctx2d = this.canvas.getContext("2d");
     if (!ctx2d) return;
@@ -64,14 +101,11 @@ export class AmbientAudio {
     ctx2d.clearRect(0, 0, w, h);
 
     const targetAmp = this.isPlaying ? 5.5 : 0;
-    this.amp += (targetAmp - this.amp) * 0.12;
+    this.amp += (targetAmp - this.amp) * 0.14;
     this.phase += 0.14;
 
-    ctx2d.strokeStyle = "currentColor";
     const btn = this.canvas.parentElement;
-    if (btn) {
-      ctx2d.strokeStyle = getComputedStyle(btn).color;
-    }
+    ctx2d.strokeStyle = btn ? getComputedStyle(btn).color : "#000000";
     ctx2d.lineWidth = 1.8;
     ctx2d.lineCap = "round";
     ctx2d.beginPath();
@@ -86,5 +120,5 @@ export class AmbientAudio {
       else ctx2d.lineTo(x, y);
     }
     ctx2d.stroke();
-  };
+  }
 }

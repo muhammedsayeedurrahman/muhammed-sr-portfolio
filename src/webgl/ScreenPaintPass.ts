@@ -250,4 +250,13 @@ export class ScreenPaintPass {
     renderer.setRenderTarget(null);
     renderer.render(this.quadScene, this.quadCamera);
   }
+
+  public dispose(): void {
+    this.prevRT.dispose();
+    this.currRT.dispose();
+    this.sceneRT.dispose();
+    this.simMat.dispose();
+    this.distortMat.dispose();
+    this.quadMesh.geometry.dispose();
+  }
 }
