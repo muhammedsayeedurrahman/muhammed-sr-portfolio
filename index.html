@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Muhammed Sayeedur Rahman — Applied AI &amp; Systems Engineer</title>
+    <meta
+      name="description"
+      content="Portfolio of Muhammed Sayeedur Rahman — Applied AI Engineer building on-device vision, sensor fusion, multilingual voice AI, medical imaging, and reinforcement learning systems."
+    />
+    <meta name="theme-color" content="#f0f1fa" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231a2ffb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='800' font-size='28'%3EMS%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Full-viewport WebGL2 canvas -->
+    <canvas id="canvas"></canvas>
+
+    <!-- Main UI Layer -->
+    <div id="ui">
+      <header id="header">
+        <div id="header-container">
+          <a id="header-logo" href="/" data-route="/" aria-label="Go to home page">
+            <span class="logo-mark">MUHAMMED SR</span>
+          </a>
+
+          <div id="header-center">
+            <button id="header-center-project-back-btn" type="button" aria-label="Back to projects">
+              <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                <path stroke="currentColor" stroke-linecap="round" stroke-width="1.5" d="M8 12.243 3.757 8m0 0L8 3.757M3.757 8h8.486" />
+              </svg>
+              <span>back</span>
+            </button>
+          </div>
+
+          <div id="header-right">
+            <button id="header-right-sound-btn" type="button" aria-label="Toggle ambient audio" data-cursor-label="SOUND">
+              <canvas id="sound-wave-canvas" width="44" height="44"></canvas>
+            </button>
+
+            <a
+              id="header-right-talk-btn"
+              href="mailto:muhammedsayeedurrahman@gmail.com"
+              data-cursor-label="EMAIL"
+            >
+              <span class="talk-arrow" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M2.343 8h11.314m0 0-4.984 4.984M13.657 8 8.673 3.016" />
+                </svg>
+              </span>
+              <span class="talk-text">LET'S TALK</span>
+              <span class="talk-dot" aria-hidden="true"></span>
+            </a>
+
+            <button id="header-right-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" data-cursor-label="MENU">
+              <span class="menu-text-open">MENU</span>
+              <span class="menu-text-close">CLOSE</span>
+              <span class="menu-dots" aria-hidden="true">
+                <span class="menu-dot"></span>
+                <span class="menu-dot"></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Electric-blue Menu Overlay Drawer -->
+        <nav id="header-menu" aria-label="Primary navigation">
+          <div id="header-menu-backdrop"></div>
+          <div id="header-menu-panel">
+            <div id="header-menu-links">
+              <a class="header-menu-link" href="/" data-route="/">
+                <span class="link-inner">
+                  <span class="link-text">Home</span>
+                  <span class="link-text-clone" aria-hidden="true">Home</span>
+                </span>
+                <span class="link-indicator"></span>
+                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                </svg>
+              </a>
+              <a class="header-menu-link" href="/about" data-route="/about">
+                <span class="link-inner">
+                  <span class="link-text">About</span>
+                  <span class="link-text-clone" aria-hidden="true">About</span>
+                </span>
+                <span class="link-indicator"></span>
+                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                </svg>
+              </a>
+              <a class="header-menu-link" href="/projects" data-route="/projects">
+                <span class="link-inner">
+                  <span class="link-text">Projects</span>
+                  <span class="link-text-clone" aria-hidden="true">Projects</span>
+                </span>
+                <span class="link-indicator"></span>
+                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                </svg>
+              </a>
+              <a class="header-menu-link" href="/resume" data-route="/resume">
+                <span class="link-inner">
+                  <span class="link-text">Resume</span>
+                  <span class="link-text-clone" aria-hidden="true">Resume</span>
+                </span>
+                <span class="link-indicator"></span>
+                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0-4-4m4 4 4-4m-9 7h10" />
+                </svg>
+              </a>
+              <button class="header-menu-link" type="button" data-scroll-to="footer-section">
+                <span class="link-inner">
+                  <span class="link-text">Contact</span>
+                  <span class="link-text-clone" aria-hidden="true">Contact</span>
+                </span>
+                <span class="link-indicator"></span>
+                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                </svg>
+              </button>
+            </div>
+
+            <div id="header-menu-talk-card">
+              <a href="mailto:muhammedsayeedurrahman@gmail.com">
+                <span>Let's talk</span>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 20 20 4m0 0v14.096M20 4H5.904" />
+                </svg>
+              </a>
+            </div>
+
+            <a id="header-menu-github-card" href="https://github.com/muhammedsayeedurrahman" target="_blank" rel="noopener noreferrer">
+              <div class="gh-card-left">
+                <span class="gh-badge">GH</span>
+                <span>GitHub</span>
+              </div>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 20 20 4m0 0v14.096M20 4H5.904" />
+              </svg>
+            </a>
+          </div>
+        </nav>
+      </header>
+
+      <!-- Dynamic SPA Page Container -->
+      <main id="page-container"></main>
+    </div>
+
+    <!-- Right-edge vertical scroll progress bar -->
+    <div id="scroll-indicator" aria-hidden="true">
+      <div id="scroll-indicator-bar"></div>
+    </div>
+
+    <!-- Page transition overlay -->
+    <div id="transition-overlay" aria-hidden="true"></div>
+
+    <!-- Accessible Play Reel Modal -->
+    <div id="reel-modal" role="dialog" aria-modal="true" aria-label="Cinematic Hero Reel" aria-hidden="true">
+      <div id="reel-modal-backdrop"></div>
+      <div id="reel-modal-content">
+        <button id="reel-modal-close" type="button" aria-label="Close reel">✕ CLOSE</button>
+        <video
+          id="reel-modal-video"
+          src="/media/hero-reel.mp4"
+          poster="/images/hero-poster.webp"
+          controls
+          playsinline
+          preload="none"
+        ></video>
+      </div>
+    </div>
+
+    <!-- Preloader with 3-digit percentage counter -->
+    <div id="preloader" aria-hidden="true">
+      <div id="preloader-percent">000</div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

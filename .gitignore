@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vercel/
+.DS_Store
+*.log
+
+# Raw alternative takes are kept locally only; production loads /media/hero-reel.mp4
+public/media/hero-sequence/
