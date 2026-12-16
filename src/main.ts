@@ -2,7 +2,9 @@ import "./styles/main.css";
 import "./styles/target-cursor.css";
 import { initTargetCursor } from "./cursor/TargetCursor";
 import { WebGLEngine } from "./webgl/WebGLEngine";
+import { RibbonCanvas } from "./webgl/RibbonCanvas";
 import { AmbientAudio } from "./audio/AmbientAudio";
+import { MotionSystem } from "./interactions/MotionSystem";
 import { projects } from "./data/content";
 import {
   renderHomePage,
@@ -31,6 +33,8 @@ const reelModalVideo = document.getElementById("reel-modal-video") as HTMLVideoE
 // Boot core subsystems
 initTargetCursor();
 const engine = new WebGLEngine(canvas);
+const ribbon = new RibbonCanvas();
+const motion = new MotionSystem();
 const audio = new AmbientAudio(soundCanvas);
 
 const HERO_STAGES = [
@@ -216,7 +220,23 @@ function updateScrollState(): void {
 
   const path = window.location.pathname;
 
-  if (path.startsWith("/about")) {
+  if (path === "/" || path === "") {
+    const goal3d = document.getElementById("home-goal-3d");
+    if (goal3d) {
+      const r = goal3d.getBoundingClientRect();
+      const visible = r.top < window.innerHeight + 120 && r.bottom > -120;
+      engine.setStage(visible ? "hero" : "none");
+    } else {
+      engine.setStage("none");
+    }
+
+    const reelEl = document.getElementById("home-reel");
+    if (reelEl) {
+      const rr = reelEl.getBoundingClientRect();
+      const rp = Math.max(0, Math.min(1, (window.innerHeight - rr.top) / (window.innerHeight + rr.height)));
+      ribbon.setScrollProgress(rp);
+    }
+  } else if (path.startsWith("/about")) {
     engine.setStage(scrollY < window.innerHeight * 1.1 ? "about" : "none");
   } else {
     engine.setStage("none");
@@ -241,11 +261,20 @@ function mountRoute(pathname: string): void {
   document.documentElement.style.removeProperty("--project-details-bg");
   document.documentElement.style.removeProperty("--project-details-accent");
 
+  ribbon.destroy();
+  motion.destroy();
+
   if (clean === "/") {
     pageContainer.innerHTML = renderHomePage();
     engine.setStage("none");
     startReelCanvas();
     bindHeroVideoControls();
+
+    const ribbonCanvas = document.getElementById("reel-ribbon-canvas") as HTMLCanvasElement | null;
+    if (ribbonCanvas) ribbon.mount(ribbonCanvas);
+
+    const goal3dBox = document.getElementById("home-goal-3d-viewport");
+    goal3dBox?.addEventListener("click", () => engine.scatterHero());
   } else if (clean === "/about") {
     pageContainer.innerHTML = renderAboutPage();
     engine.setStage("about");
@@ -269,6 +298,8 @@ function mountRoute(pathname: string): void {
     startReelCanvas();
     bindHeroVideoControls();
   }
+
+  motion.mount();
 
   // Wire back-to-top button
   document.getElementById("footer-bottom-up")?.addEventListener("click", () => {

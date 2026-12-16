@@ -63,6 +63,7 @@ export class WebGLEngine {
     const ndcX = (e.clientX / w) * 2 - 1;
     const ndcY = -(e.clientY / h) * 2 + 1;
     this.heroScene.setMouse(ndcX, ndcY);
+    this.aboutScene.setMouse(ndcX, ndcY);
     this.screenPaint.setPointer(e.clientX, e.clientY, w, h);
   };
 

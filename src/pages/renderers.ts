@@ -43,14 +43,21 @@ function renderProjectCard(p: ProjectItem): string {
       href="/projects/${p.slug}"
       data-route="/projects/${p.slug}"
       data-cursor-label="EXPLORE"
+      data-reveal
       style="--card-bg:${p.bgColor};--card-text:${p.textColor};--card-accent:${p.accentColor};"
     >
-      <div class="project-item-main">${visual}</div>
+      <div class="project-item-main">
+        ${visual}
+        <div class="project-card-sheen" aria-hidden="true"></div>
+      </div>
       <div class="project-item-footer">
         <div class="project-item-line-1">${escapeHtml(p.tagsLine)}</div>
         <div class="project-item-line-2">
           <span class="project-item-arrow" aria-hidden="true">→</span>
-          <span>${escapeHtml(p.name)}</span>
+          <span class="project-title-roll">
+            <span class="project-title-primary">${escapeHtml(p.name)}</span>
+            <span class="project-title-clone" aria-hidden="true">${escapeHtml(p.name)}</span>
+          </span>
         </div>
       </div>
     </a>
@@ -190,14 +197,22 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- REEL / SIGNAL SECTION -->
+      <!-- REEL / SIGNAL SECTION WITH 3D ELECTRIC-BLUE RIBBON -->
       <section id="home-reel" class="section">
+        <div class="crosshair-rail" style="margin-bottom: 36px;">
+          <span class="crosshair-plus"></span>
+          <span class="crosshair-plus"></span>
+          <span>scroll to explore</span>
+          <span class="crosshair-plus"></span>
+          <span class="crosshair-plus"></span>
+        </div>
+
         <div class="reel-header-grid">
-          <h2 id="home-reel-title">
+          <h2 id="home-reel-title" data-reveal>
             <div>${escapeHtml(profile.reelTitleLine1)}</div>
             <div>${escapeHtml(profile.reelTitleLine2)}</div>
           </h2>
-          <div id="home-reel-content">
+          <div id="home-reel-content" data-reveal>
             <p id="home-reel-desc">${escapeHtml(profile.reelDescription)}</p>
             <a class="pill-cta" href="/about" data-route="/about" data-cursor-label="ABOUT">
               <span class="pill-dot"></span>
@@ -207,7 +222,12 @@ export function renderHomePage(): string {
           </div>
         </div>
 
-        <div id="home-reel-video-container" class="cursor-target" data-open-reel="true" data-cursor-label="PLAY REEL">
+        <!-- Live 3D Electric-Blue Ribbon -->
+        <div class="reel-ribbon-wrap" aria-hidden="true">
+          <canvas id="reel-ribbon-canvas"></canvas>
+        </div>
+
+        <div id="home-reel-video-container" class="cursor-target" data-open-reel="true" data-cursor-label="PLAY REEL" data-reveal>
           <div class="reel-marquee-bar" aria-hidden="true">
             <div class="reel-marquee-track">
               <span>${marqueeChunk.repeat(6)}</span>
@@ -272,14 +292,30 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- GOAL INTRO -->
+      <!-- GOAL INTRO + INTERACTIVE 3D CROSSES WEBGL2 SHOWCASE -->
       <section id="home-goal-intro" class="section">
         <div class="goal-intro-grid">
-          <h2 id="home-goal-title">${escapeHtml(profile.goalTitle)}</h2>
-          <div id="home-goal-texts">
+          <h2 id="home-goal-title" data-reveal>${escapeHtml(profile.goalTitle)}</h2>
+          <div id="home-goal-texts" data-reveal>
             <p>${escapeHtml(profile.goalParagraph1)}</p>
             <p>${escapeHtml(profile.goalParagraph2)}</p>
           </div>
+        </div>
+      </section>
+
+      <section id="home-goal-3d" class="section">
+        <div id="home-goal-3d-viewport" data-cursor-label="CLICK TO SCATTER">
+          <div class="goal-3d-hud">
+            <span class="goal-3d-badge">INTERACTIVE WEBGL2 · SCREENPAINT + PHYSICS</span>
+            <span class="goal-3d-hint">MOVE CURSOR TO REPEL · CLICK TO SCATTER &amp; SHIFT PALETTE</span>
+          </div>
+        </div>
+        <div class="crosshair-rail" style="margin-top: 16px;">
+          <span class="crosshair-plus"></span>
+          <span class="crosshair-plus"></span>
+          <span>interactive physics &amp; fluid distortion</span>
+          <span class="crosshair-plus"></span>
+          <span class="crosshair-plus"></span>
         </div>
       </section>
 

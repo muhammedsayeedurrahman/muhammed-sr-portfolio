@@ -9,6 +9,8 @@ export class AboutParticlesScene {
   private points: THREE.Points;
   private basePositions: Float32Array;
   private time = 0;
+  private mouseNdc = new THREE.Vector2(0, 0);
+  private smoothMouse = new THREE.Vector2(0, 0);
 
   constructor() {
     this.scene.background = new THREE.Color("#06070d");
@@ -66,6 +68,10 @@ export class AboutParticlesScene {
     this.scene.add(this.points);
   }
 
+  public setMouse(ndcX: number, ndcY: number): void {
+    this.mouseNdc.set(ndcX, ndcY);
+  }
+
   public resize(width: number, height: number): void {
     this.camera.aspect = width / Math.max(1, height);
     this.camera.updateProjectionMatrix();
@@ -73,8 +79,13 @@ export class AboutParticlesScene {
 
   public update(dt: number): void {
     this.time += dt;
-    this.points.rotation.y = this.time * 0.12;
-    this.points.rotation.x = Math.sin(this.time * 0.25) * 0.15;
+    this.smoothMouse.lerp(this.mouseNdc, Math.min(1, dt * 4));
+    this.camera.position.x = this.smoothMouse.x * 1.1;
+    this.camera.position.y = this.smoothMouse.y * 0.7;
+    this.camera.lookAt(0, 0, 0);
+
+    this.points.rotation.y = this.time * 0.12 + this.smoothMouse.x * 0.35;
+    this.points.rotation.x = Math.sin(this.time * 0.25) * 0.15 - this.smoothMouse.y * 0.25;
 
     const attr = this.points.geometry.getAttribute("position") as THREE.BufferAttribute;
     for (let i = 0; i < attr.count; i++) {
