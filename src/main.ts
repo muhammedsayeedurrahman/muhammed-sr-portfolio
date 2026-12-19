@@ -1,42 +1,147 @@
 import "./styles/main.css";
 import "./styles/target-cursor.css";
 import { initTargetCursor } from "./cursor/TargetCursor";
-import { WebGLEngine } from "./webgl/WebGLEngine";
 import { RibbonCanvas } from "./webgl/RibbonCanvas";
 import { AmbientAudio } from "./audio/AmbientAudio";
 import { MotionSystem } from "./interactions/MotionSystem";
-import { projects } from "./data/content";
+import { profile, projects } from "./data/content";
 import {
   renderHomePage,
   renderAboutPage,
   renderProjectsPage,
   renderProjectDetailPage,
   renderResumePage,
+  renderNotFoundPage,
 } from "./pages/renderers";
+import type { ActiveStage, WebGLEngine } from "./webgl/WebGLEngine";
 
 const pageContainer = document.getElementById("page-container") as HTMLElement;
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
 const transitionOverlay = document.getElementById("transition-overlay") as HTMLElement;
 const scrollBar = document.getElementById("scroll-indicator-bar") as HTMLElement;
-const preloader = document.getElementById("preloader") as HTMLElement;
-const preloaderPercent = document.getElementById("preloader-percent") as HTMLElement;
+const appLoader = document.getElementById("app-loader") as HTMLElement;
+const menuEl = document.getElementById("header-menu") as HTMLElement;
+const menuPanel = document.getElementById("header-menu-panel") as HTMLElement;
 const menuBtn = document.getElementById("header-right-menu-btn") as HTMLButtonElement;
 const menuBackdrop = document.getElementById("header-menu-backdrop") as HTMLElement;
 const backBtn = document.getElementById("header-center-project-back-btn") as HTMLButtonElement;
 const soundBtn = document.getElementById("header-right-sound-btn") as HTMLButtonElement;
+const verticalSoundBtn = document.getElementById("vertical-sound-btn") as HTMLButtonElement;
 const soundCanvas = document.getElementById("sound-wave-canvas") as HTMLCanvasElement;
 const reelModal = document.getElementById("reel-modal") as HTMLElement;
+const reelModalContent = document.getElementById("reel-modal-content") as HTMLElement;
 const reelModalBackdrop = document.getElementById("reel-modal-backdrop") as HTMLElement;
 const reelModalClose = document.getElementById("reel-modal-close") as HTMLButtonElement;
 const reelModalVideo = document.getElementById("reel-modal-video") as HTMLVideoElement;
+const activeHud = document.getElementById("active-deployments-hud") as HTMLElement;
+const copyToast = document.getElementById("copy-toast") as HTMLElement;
 
-// Boot core subsystems
+// Boot core non-WebGL subsystems immediately (keeps initial JS bundle lean!)
 initTargetCursor();
-const engine = new WebGLEngine(canvas);
 const ribbon = new RibbonCanvas();
 const motion = new MotionSystem();
 const audio = new AmbientAudio(soundCanvas);
 
+// Sync both header sound button and right-edge vertical SOUND ON/OFF rail
+audio.onChange((playing) => {
+  soundBtn.setAttribute("aria-pressed", String(playing));
+  verticalSoundBtn.setAttribute("aria-pressed", String(playing));
+  verticalSoundBtn.textContent = playing ? "SOUND ON" : "SOUND OFF";
+  verticalSoundBtn.classList.toggle("is-active", playing);
+});
+
+// Lazy-loaded single WebGL2 engine (code-split vendor-three + webgl-scenes)
+let engine: WebGLEngine | null = null;
+let engineLoading: Promise<WebGLEngine> | null = null;
+let desiredStage: ActiveStage = "none";
+
+async function ensureWebGLEngine(): Promise<WebGLEngine> {
+  if (engine) return engine;
+  if (!engineLoading) {
+    engineLoading = import("./webgl/WebGLEngine").then(({ WebGLEngine: EngineCtor }) => {
+      engine = new EngineCtor(canvas);
+      engine.setStage(desiredStage);
+      return engine;
+    });
+  }
+  return engineLoading;
+}
+
+function setWebGLStage(stage: ActiveStage): void {
+  desiredStage = stage;
+  if (stage === "none") {
+    engine?.setStage("none");
+    return;
+  }
+  if (engine) {
+    engine.setStage(stage);
+  } else {
+    void ensureWebGLEngine();
+  }
+}
+
+// Accessible focus-trap manager for modals and drawers
+const FOCUSABLE =
+  'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), video[controls], [tabindex]:not([tabindex="-1"])';
+
+let lastFocusedBeforeOverlay: HTMLElement | null = null;
+let activeTrapContainer: HTMLElement | null = null;
+
+function activateFocusTrap(container: HTMLElement): void {
+  lastFocusedBeforeOverlay =
+    document.activeElement instanceof HTMLElement ? document.activeElement : null;
+  activeTrapContainer = container;
+  pageContainer.setAttribute("inert", "");
+  const first = container.querySelector<HTMLElement>(FOCUSABLE);
+  window.setTimeout(() => first?.focus(), 20);
+}
+
+function releaseFocusTrap(): void {
+  activeTrapContainer = null;
+  pageContainer.removeAttribute("inert");
+  lastFocusedBeforeOverlay?.focus();
+  lastFocusedBeforeOverlay = null;
+}
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && activeTrapContainer) {
+    const items = Array.from(activeTrapContainer.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+      (el) => el.offsetParent !== null
+    );
+    if (items.length === 0) return;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
+});
+
+// Click-to-copy toast feedback
+let toastTimer = 0;
+function showToast(message: string): void {
+  copyToast.textContent = message;
+  copyToast.classList.add("is-visible");
+  window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    copyToast.classList.remove("is-visible");
+  }, 2400);
+}
+
+async function copyToClipboard(text: string, label: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label);
+  } catch {
+    showToast(text);
+  }
+}
+
+// Verified exact 5-stage hero-reel.mp4 boundaries (37.00s total)
 const HERO_STAGES = [
   { start: 0, label: "01 / SPACE TO CORRIDOR" },
   { start: 7.25, label: "02 / FUTURISTIC CORRIDOR" },
@@ -50,15 +155,18 @@ function openReelModal(): void {
   heroVideo?.pause();
   reelModal.classList.add("is-open");
   reelModal.setAttribute("aria-hidden", "false");
+  activateFocusTrap(reelModalContent);
   reelModalVideo.currentTime = 0;
   reelModalVideo.muted = false;
   void reelModalVideo.play().catch(() => {});
 }
 
 function closeReelModal(): void {
+  if (!reelModal.classList.contains("is-open")) return;
   reelModal.classList.remove("is-open");
   reelModal.setAttribute("aria-hidden", "true");
   reelModalVideo.pause();
+  releaseFocusTrap();
   const heroVideo = document.getElementById("hero-reel-video") as HTMLVideoElement | null;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (heroVideo && !reduceMotion) {
@@ -77,7 +185,6 @@ function bindHeroVideoControls(): void {
   const playBtn = document.getElementById("hero-play-toggle") as HTMLButtonElement | null;
   const stageLabel = document.getElementById("hero-stage-label") as HTMLElement | null;
   const openReelBtn = document.getElementById("hero-open-reel-btn") as HTMLButtonElement | null;
-
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const syncPlayUI = () => {
@@ -136,6 +243,28 @@ function bindHeroVideoControls(): void {
   openReelBtn?.addEventListener("click", openReelModal);
   document.querySelectorAll<HTMLElement>("[data-open-reel='true']").forEach((el) => {
     el.addEventListener("click", openReelModal);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openReelModal();
+      }
+    });
+  });
+}
+
+function bindAuditPressButton(): void {
+  const btn = document.getElementById("audit-press-btn") as HTMLButtonElement | null;
+  const panel = document.getElementById("audit-notes-panel") as HTMLElement | null;
+  if (!btn || !panel) return;
+
+  const setExpanded = (open: boolean) => {
+    btn.setAttribute("aria-expanded", String(open));
+    panel.hidden = !open;
+  };
+
+  btn.addEventListener("click", () => {
+    const isOpen = btn.getAttribute("aria-expanded") === "true";
+    setExpanded(!isOpen);
   });
 }
 
@@ -236,19 +365,51 @@ function startReelCanvas(): void {
   renderOnce();
 }
 
-function updateSeoMeta(pathname: string, title: string, description: string): void {
-  document.title = title;
-  const descEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
-  if (descEl) descEl.content = description;
-  const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-  if (canonicalEl) {
-    canonicalEl.href = `https://muhammed-sr-portfolio.vercel.app${pathname === "/" ? "/" : pathname}`;
+function setMetaTag(attr: "name" | "property", key: string, content: string): void {
+  let el = document.querySelector<HTMLMetaElement>(`meta[${attr}="${key}"]`);
+  if (!el) {
+    el = document.createElement("meta");
+    el.setAttribute(attr, key);
+    document.head.appendChild(el);
   }
+  el.content = content;
+}
+
+function updateSeoMeta(
+  pathname: string,
+  title: string,
+  description: string,
+  options: { image?: string; noindex?: boolean } = {}
+): void {
+  const canonicalUrl = `${profile.siteUrl}${pathname === "/" ? "/" : pathname}`;
+  const ogImage = options.image ? `${profile.siteUrl}${options.image}` : `${profile.siteUrl}/images/hero-poster.webp`;
+
+  document.title = title;
+  setMetaTag("name", "description", description);
+  setMetaTag("property", "og:title", title);
+  setMetaTag("property", "og:description", description);
+  setMetaTag("property", "og:url", canonicalUrl);
+  setMetaTag("property", "og:image", ogImage);
+  setMetaTag("name", "twitter:title", title);
+  setMetaTag("name", "twitter:description", description);
+  setMetaTag("name", "twitter:image", ogImage);
+  setMetaTag("name", "robots", options.noindex ? "noindex, nofollow" : "index, follow");
+
+  const canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (canonicalEl) canonicalEl.href = canonicalUrl;
 }
 
 function setMenuOpen(open: boolean): void {
+  const wasOpen = document.body.classList.contains("menu-open");
+  if (wasOpen === open) return;
   document.body.classList.toggle("menu-open", open);
   menuBtn.setAttribute("aria-expanded", String(open));
+  menuEl.setAttribute("aria-hidden", String(!open));
+  if (open) {
+    activateFocusTrap(menuPanel);
+  } else {
+    releaseFocusTrap();
+  }
 }
 
 function updateActiveLinks(pathname: string): void {
@@ -266,15 +427,16 @@ function updateScrollState(): void {
   scrollBar.style.height = `${(progress * 100).toFixed(1)}%`;
 
   const path = window.location.pathname;
+  const clean = path === "/" ? "/" : path.replace(/\/+$/, "");
 
-  if (path === "/" || path === "") {
+  if (clean === "/") {
     const goal3d = document.getElementById("home-goal-3d");
     if (goal3d) {
       const r = goal3d.getBoundingClientRect();
-      const visible = r.top < window.innerHeight + 120 && r.bottom > -120;
-      engine.setStage(visible ? "hero" : "none");
+      const nearOrVisible = r.top < window.innerHeight + 300 && r.bottom > -120;
+      setWebGLStage(nearOrVisible ? "hero" : "none");
     } else {
-      engine.setStage("none");
+      setWebGLStage("none");
     }
 
     const reelEl = document.getElementById("home-reel");
@@ -283,22 +445,45 @@ function updateScrollState(): void {
       const rp = Math.max(0, Math.min(1, (window.innerHeight - rr.top) / (window.innerHeight + rr.height)));
       ribbon.setScrollProgress(rp);
     }
-  } else if (path.startsWith("/about")) {
-    engine.setStage(scrollY < window.innerHeight * 1.1 ? "about" : "none");
+  } else if (clean === "/about") {
+    setWebGLStage(scrollY < window.innerHeight * 1.1 ? "about" : "none");
   } else {
-    engine.setStage("none");
+    setWebGLStage("none");
   }
 
-  // Toggle dark header theme when top bar sits over a dark section
+  // Smart Active Deployments HUD visibility: show only in mid-page bands (never colliding with Hero controls or Footer)
+  const footer = document.getElementById("footer-section");
+  const endSec = document.getElementById("end-section");
+  const pastHero = clean !== "/" || scrollY > window.innerHeight * 0.72;
+  const nearFooter =
+    (footer && footer.getBoundingClientRect().top < window.innerHeight - 40) ||
+    (endSec && endSec.getBoundingClientRect().top < window.innerHeight - 40);
+  const hideHud = !pastHero || Boolean(nearFooter) || document.body.classList.contains("menu-open");
+  activeHud.classList.toggle("is-hidden", hideHud);
+
+  // Toggle dark header theme when top bar sits over a dark section, and check vertical sound rail independently
   const darkSections = document.querySelectorAll<HTMLElement>("[data-dark-section='true']");
-  let overDark = false;
+  let overDarkHeader = false;
+  let overDarkBottom = false;
+  const bottomProbeY = window.innerHeight - 60;
   darkSections.forEach((sec) => {
     const r = sec.getBoundingClientRect();
-    if (r.top <= 64 && r.bottom >= 40) {
-      overDark = true;
+    if (r.top <= 76 && r.bottom >= 24) {
+      overDarkHeader = true;
+    }
+    if (r.top <= bottomProbeY && r.bottom >= bottomProbeY) {
+      overDarkBottom = true;
     }
   });
-  document.body.classList.toggle("theme-dark", overDark);
+  const scrollNav = document.getElementById("scroll-nav-section");
+  if (scrollNav) {
+    const sr = scrollNav.getBoundingClientRect();
+    if (sr.top <= bottomProbeY && sr.bottom >= bottomProbeY) {
+      overDarkBottom = true;
+    }
+  }
+  document.body.classList.toggle("theme-dark", overDarkHeader);
+  verticalSoundBtn.classList.toggle("is-on-dark", overDarkBottom);
 }
 
 function mountRoute(pathname: string): void {
@@ -314,9 +499,10 @@ function mountRoute(pathname: string): void {
 
   if (clean === "/") {
     pageContainer.innerHTML = renderHomePage();
-    engine.setStage("none");
+    setWebGLStage("none");
     startReelCanvas();
     bindHeroVideoControls();
+    bindAuditPressButton();
     updateSeoMeta(
       "/",
       "Muhammed Sayeedur Rahman — Applied AI & Systems Engineer",
@@ -327,59 +513,71 @@ function mountRoute(pathname: string): void {
     if (ribbonCanvas) ribbon.mount(ribbonCanvas);
 
     const goal3dBox = document.getElementById("home-goal-3d-viewport");
-    goal3dBox?.addEventListener("click", () => engine.scatterHero());
+    goal3dBox?.addEventListener("click", () => {
+      void ensureWebGLEngine().then((eng) => eng.scatterHero());
+    });
   } else if (clean === "/about") {
     pageContainer.innerHTML = renderAboutPage();
-    engine.setStage("about");
+    setWebGLStage("about");
     updateSeoMeta(
       "/about",
       "About — Muhammed Sayeedur Rahman",
-      "Background, capabilities, internships at Jaay Technology & Medfits, and 7 hackathon builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, and iQOO."
+      "Background, capabilities, internships at Jaay Technology & Medfits, certifications, and 7 hackathon builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, and iQOO."
     );
   } else if (clean === "/projects") {
     pageContainer.innerHTML = renderProjectsPage();
-    engine.setStage("none");
+    setWebGLStage("none");
     updateSeoMeta(
       "/projects",
       "Projects (18) — Muhammed Sayeedur Rahman",
       "18 applied AI, systems engineering, on-device vision, NLP, and web projects with leakage-controlled evaluation."
     );
   } else if (clean.startsWith("/projects/")) {
-    const slug = clean.replace("/projects/", "");
-    const proj = projects.find((p) => p.slug === slug) ?? projects[0];
-    document.body.classList.add("is-project-detail", "project-theme");
-    document.documentElement.style.setProperty("--project-details-bg", proj.bgColor);
-    document.documentElement.style.setProperty("--project-details-accent", proj.textColor);
-    pageContainer.innerHTML = renderProjectDetailPage(slug);
-    engine.setStage("none");
-    updateSeoMeta(
-      `/projects/${proj.slug}`,
-      `${proj.name} — Muhammed Sayeedur Rahman`,
-      `${proj.name}: ${proj.problem.slice(0, 145)}`
-    );
+    const slug = clean.slice("/projects/".length);
+    const proj = projects.find((p) => p.slug === slug);
+    if (proj) {
+      document.body.classList.add("is-project-detail", "project-theme");
+      document.documentElement.style.setProperty("--project-details-bg", proj.bgColor);
+      document.documentElement.style.setProperty("--project-details-accent", proj.textColor);
+      pageContainer.innerHTML = renderProjectDetailPage(proj);
+      setWebGLStage("none");
+      updateSeoMeta(
+        `/projects/${proj.slug}`,
+        `${proj.name} — Muhammed Sayeedur Rahman`,
+        `${proj.name}: ${proj.problem.slice(0, 145)}`,
+        { image: proj.image }
+      );
+    } else {
+      pageContainer.innerHTML = renderNotFoundPage(clean);
+      setWebGLStage("none");
+      updateSeoMeta(
+        clean,
+        "404 Not Found — Muhammed Sayeedur Rahman",
+        `Project "${slug}" was not found.`,
+        { noindex: true }
+      );
+    }
   } else if (clean === "/resume") {
     pageContainer.innerHTML = renderResumePage();
-    engine.setStage("none");
+    setWebGLStage("none");
     updateSeoMeta(
       "/resume",
       "Resume — Muhammed Sayeedur Rahman",
       "Official resume and curriculum vitae of Muhammed Sayeedur Rahman, Applied AI & Systems Engineer."
     );
   } else {
-    pageContainer.innerHTML = renderHomePage();
-    engine.setStage("none");
-    startReelCanvas();
-    bindHeroVideoControls();
+    pageContainer.innerHTML = renderNotFoundPage(clean);
+    setWebGLStage("none");
     updateSeoMeta(
-      "/",
-      "Muhammed Sayeedur Rahman — Applied AI & Systems Engineer",
-      "Applied AI & Systems Engineer in Chennai building on-device vision, sensor fusion, multilingual voice AI, medical imaging, and RL systems."
+      clean,
+      "404 Not Found — Muhammed Sayeedur Rahman",
+      `The requested route ${clean} does not exist.`,
+      { noindex: true }
     );
   }
 
   motion.mount();
 
-  // Wire back-to-top button
   document.getElementById("footer-bottom-up")?.addEventListener("click", () => {
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
@@ -411,10 +609,19 @@ function navigate(to: string): void {
   }, 360);
 }
 
-// Delegated SPA navigation & scroll-to links
+// Delegated click handlers: copy-to-clipboard, scroll-to, SPA route navigation
 document.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (!target) return;
+
+  const copyTrigger = target.closest<HTMLElement>("[data-copy-text]");
+  if (copyTrigger) {
+    e.preventDefault();
+    const text = copyTrigger.dataset.copyText || "";
+    const label = copyTrigger.dataset.copyLabel || "COPIED TO CLIPBOARD";
+    void copyToClipboard(text, label);
+    return;
+  }
 
   const scrollTrigger = target.closest<HTMLElement>("[data-scroll-to]");
   if (scrollTrigger) {
@@ -437,33 +644,47 @@ document.addEventListener("click", (e) => {
   }
 });
 
+// Keyboard activation on role="link" bottom scroll-nav bar
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    if (reelModal.classList.contains("is-open")) closeReelModal();
+    else if (document.body.classList.contains("menu-open")) setMenuOpen(false);
+  }
+  if ((e.key === "Enter" || e.key === " ") && document.activeElement instanceof HTMLElement) {
+    const el = document.activeElement;
+    if (el.id === "scroll-nav-section" && el.dataset.route) {
+      e.preventDefault();
+      navigate(el.dataset.route);
+    }
+  }
+});
+
 menuBtn.addEventListener("click", () => {
   setMenuOpen(!document.body.classList.contains("menu-open"));
 });
 menuBackdrop.addEventListener("click", () => setMenuOpen(false));
 backBtn.addEventListener("click", () => navigate("/projects"));
 soundBtn.addEventListener("click", () => audio.toggle());
+verticalSoundBtn.addEventListener("click", () => audio.toggle());
 
 window.addEventListener("popstate", () => mountRoute(window.location.pathname));
 window.addEventListener("scroll", updateScrollState, { passive: true });
-window.addEventListener("keydown", (e) => {
-  if (e.key === "Escape") {
-    setMenuOpen(false);
-    if (reelModal.classList.contains("is-open")) closeReelModal();
-  }
-});
 
-// Mount initial route immediately + animate 000 -> 100 preloader
+// Mount initial route & dismiss real-readiness loader when fonts + hero poster decode (capped at 900ms)
 mountRoute(window.location.pathname);
 
-let pct = 0;
-const preloaderTick = () => {
-  pct = Math.min(100, pct + 7);
-  preloaderPercent.textContent = String(pct).padStart(3, "0");
-  if (pct < 100) {
-    requestAnimationFrame(preloaderTick);
-  } else {
-    window.setTimeout(() => preloader.classList.add("is-done"), 140);
-  }
-};
-requestAnimationFrame(preloaderTick);
+const dismissLoader = () => appLoader.classList.add("is-done");
+if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  dismissLoader();
+} else {
+  const posterReady = new Promise<void>((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve();
+    img.onerror = () => resolve();
+    img.src = "/images/hero-poster.webp";
+  });
+  const timeoutCap = new Promise<void>((resolve) => window.setTimeout(resolve, 900));
+  void Promise.race([Promise.all([document.fonts.ready, posterReady]), timeoutCap]).then(
+    dismissLoader
+  );
+}

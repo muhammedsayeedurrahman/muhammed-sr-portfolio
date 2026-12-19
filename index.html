@@ -40,7 +40,8 @@
   </head>
   <body>
     <a href="#page-container" class="skip-link">Skip to content</a>
-    <!-- Full-viewport WebGL2 canvas -->
+
+    <!-- Full-viewport single WebGL2 canvas (lazy-initialized on demand) -->
     <canvas id="canvas"></canvas>
 
     <!-- Main UI Layer -->
@@ -61,7 +62,7 @@
           </div>
 
           <div id="header-right">
-            <button id="header-right-sound-btn" type="button" aria-label="Toggle ambient audio" data-cursor-label="SOUND">
+            <button id="header-right-sound-btn" type="button" aria-label="Toggle ambient audio" aria-pressed="false" data-cursor-label="SOUND">
               <canvas id="sound-wave-canvas" width="44" height="44"></canvas>
             </button>
 
@@ -79,7 +80,7 @@
               <span class="talk-dot" aria-hidden="true"></span>
             </a>
 
-            <button id="header-right-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" data-cursor-label="MENU">
+            <button id="header-right-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="header-menu" data-cursor-label="MENU">
               <span class="menu-text-open">MENU</span>
               <span class="menu-text-close">CLOSE</span>
               <span class="menu-dots" aria-hidden="true">
@@ -91,9 +92,9 @@
         </div>
 
         <!-- Electric-blue Menu Overlay Drawer -->
-        <nav id="header-menu" aria-label="Primary navigation">
+        <nav id="header-menu" aria-label="Primary navigation" aria-hidden="true">
           <div id="header-menu-backdrop"></div>
-          <div id="header-menu-panel">
+          <div id="header-menu-panel" role="dialog" aria-modal="true" aria-label="Site navigation">
             <div id="header-menu-links">
               <a class="header-menu-link" href="/" data-route="/">
                 <span class="link-inner">
@@ -147,13 +148,27 @@
               </button>
             </div>
 
-            <div id="header-menu-talk-card">
-              <a href="mailto:muhammedsayeedurrahman@gmail.com">
-                <span>Let's talk</span>
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 20 20 4m0 0v14.096M20 4H5.904" />
-                </svg>
-              </a>
+            <div class="header-menu-actions-row">
+              <button
+                id="header-menu-copy-email"
+                class="menu-utility-card"
+                type="button"
+                data-copy-text="muhammedsayeedurrahman@gmail.com"
+                data-copy-label="EMAIL COPIED TO CLIPBOARD"
+              >
+                <span>Copy Email</span>
+                <span aria-hidden="true">⧉</span>
+              </button>
+              <button
+                id="header-menu-copy-url"
+                class="menu-utility-card"
+                type="button"
+                data-copy-text="https://muhammed-sr-portfolio.vercel.app"
+                data-copy-label="PORTFOLIO LINK COPIED"
+              >
+                <span>Copy Link</span>
+                <span aria-hidden="true">↗</span>
+              </button>
             </div>
 
             <a id="header-menu-github-card" href="https://github.com/muhammedsayeedurrahman" target="_blank" rel="noopener noreferrer">
@@ -170,13 +185,33 @@
       </header>
 
       <!-- Dynamic SPA Page Container -->
-      <main id="page-container"></main>
+      <main id="page-container" tabindex="-1"></main>
     </div>
 
-    <!-- Right-edge vertical scroll progress bar -->
+    <!-- Floating Active Deployments Glass HUD (auto-hides over Hero controls & Footer) -->
+    <aside id="active-deployments-hud" class="is-hidden" aria-label="Active live deployments">
+      <div class="hud-header">
+        <span class="hud-live-dot" aria-hidden="true"></span>
+        <span>ACTIVE DEPLOYMENTS</span>
+      </div>
+      <div class="hud-links">
+        <a href="https://muhammedsayeedurrahman-mogul-logistics.hf.space" target="_blank" rel="noopener noreferrer">MOGUL RL ↗</a>
+        <a href="https://realis.in" target="_blank" rel="noopener noreferrer">Realis ↗</a>
+        <a href="https://solarguide.vercel.app" target="_blank" rel="noopener noreferrer">Solar Guide ↗</a>
+      </div>
+    </aside>
+
+    <!-- Right-edge vertical scroll progress bar + Vertical Sound Rail -->
     <div id="scroll-indicator" aria-hidden="true">
       <div id="scroll-indicator-bar"></div>
     </div>
+
+    <button id="vertical-sound-btn" type="button" aria-label="Toggle ambient audio" aria-pressed="false" data-cursor-label="SOUND">
+      SOUND OFF
+    </button>
+
+    <!-- Click-to-copy glass toast notification -->
+    <div id="copy-toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <!-- Page transition overlay -->
     <div id="transition-overlay" aria-hidden="true"></div>
@@ -197,9 +232,13 @@
       </div>
     </div>
 
-    <!-- Preloader with 3-digit percentage counter -->
-    <div id="preloader" aria-hidden="true">
-      <div id="preloader-percent">000</div>
+    <!-- Real Readiness Loader (replaces fake percentage counter) -->
+    <div id="app-loader" role="status" aria-label="Loading portfolio assets">
+      <div class="loader-inner">
+        <span class="loader-brand">MUHAMMED SR</span>
+        <div class="loader-bar-track"><div class="loader-bar-fill"></div></div>
+        <span id="loader-status-text" class="loader-status">LOADING FONTS &amp; MEDIA</span>
+      </div>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

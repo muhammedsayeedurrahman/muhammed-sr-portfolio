@@ -1,20 +1,17 @@
 import * as THREE from "three";
 import { HomeBalloonsScene } from "./HomeBalloonsScene";
-import { GoalTunnelScene } from "./GoalTunnelScene";
 import { AboutParticlesScene } from "./AboutParticlesScene";
 import { ScreenPaintPass } from "./ScreenPaintPass";
 
-export type ActiveStage = "hero" | "tunnel" | "about" | "none";
+export type ActiveStage = "hero" | "about" | "none";
 
 export class WebGLEngine {
   private renderer: THREE.WebGLRenderer;
   private heroScene: HomeBalloonsScene;
-  private tunnelScene: GoalTunnelScene;
   private aboutScene: AboutParticlesScene;
   private screenPaint: ScreenPaintPass;
 
   private activeStage: ActiveStage = "none";
-  private tunnelProgress = 0;
   private raf = 0;
   private lastTime = 0;
   private reduceMotion: boolean;
@@ -39,7 +36,6 @@ export class WebGLEngine {
     this.renderer.setSize(w, h, false);
 
     this.heroScene = new HomeBalloonsScene();
-    this.tunnelScene = new GoalTunnelScene();
     this.aboutScene = new AboutParticlesScene();
     this.screenPaint = new ScreenPaintPass(w, h);
     this.screenPaint.clear(this.renderer);
@@ -64,13 +60,6 @@ export class WebGLEngine {
       this.renderFrame(1 / 60);
     } else if (!document.hidden) {
       this.startLoop();
-    }
-  }
-
-  public setTunnelProgress(progress: number): void {
-    this.tunnelProgress = Math.max(0, Math.min(1, progress));
-    if (this.reduceMotion && this.activeStage === "tunnel") {
-      this.renderFrame(1 / 60);
     }
   }
 
@@ -107,7 +96,6 @@ export class WebGLEngine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
     this.renderer.setSize(w, h, false);
     this.heroScene.resize(w, h);
-    this.tunnelScene.resize(w, h);
     this.aboutScene.resize(w, h);
     this.screenPaint.resize(w, h, this.renderer);
     if (this.activeStage !== "none") {
@@ -124,9 +112,6 @@ export class WebGLEngine {
     if (this.activeStage === "hero") {
       this.heroScene.update(dt);
       this.renderer.render(this.heroScene.scene, this.heroScene.camera);
-    } else if (this.activeStage === "tunnel") {
-      this.tunnelScene.update(dt, this.tunnelProgress);
-      this.renderer.render(this.tunnelScene.scene, this.tunnelScene.camera);
     } else if (this.activeStage === "about") {
       this.aboutScene.update(dt);
       this.renderer.render(this.aboutScene.scene, this.aboutScene.camera);

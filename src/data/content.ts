@@ -3,6 +3,12 @@ export interface ProjectLink {
   href: string;
 }
 
+export interface ArchitectureStage {
+  label: string;
+  sublabel: string;
+  highlight?: boolean;
+}
+
 export interface ProjectItem {
   slug: string;
   name: string;
@@ -14,7 +20,12 @@ export interface ProjectItem {
   problem: string;
   approach: string;
   result: string;
+  limitations: string;
   stack: string;
+  architecture: {
+    caption: string;
+    stages: ArchitectureStage[];
+  };
   links?: ProjectLink[];
   note?: string;
   headline?: { value: string; label: string };
@@ -41,34 +52,36 @@ export interface CapabilityGroup {
   items: { name: string; tools: string; appliedIn: string[] }[];
 }
 
+export interface AuditNote {
+  project: string;
+  slug: string;
+  metric: string;
+  finding: string;
+}
+
 export const profile = {
   name: "Muhammed Sayeedur Rahman",
   wordmark: "MUHAMMED SR",
   role: "Applied AI & Systems Engineer",
   location: "Chennai, India",
   university: "B.S. Abdur Rahman Crescent Institute of Science & Technology",
-  degree: "B.Tech — Artificial Intelligence & Data Science (Final Year)",
+  degree: "B.Tech in Artificial Intelligence and Data Science (2022–Present)",
   email: "muhammedsayeedurrahman@gmail.com",
   github: "https://github.com/muhammedsayeedurrahman",
   githubHandle: "@muhammedsayeedurrahman",
   linkedin: "https://www.linkedin.com/in/muhammed-sayeedur-rahman-439389324",
   resumeHref: "/Muhammed-Sayeedur-Rahman-Resume.pdf",
-  heroHeadline:
-    "I build AI systems that hold up when the data gets hard.",
+  siteUrl: "https://muhammed-sr-portfolio.vercel.app",
+  heroHeadline: "I build AI systems that hold up when the data gets hard.",
   reelTitleLine1: "Measured Signal,",
   reelTitleLine2: "Zero Fluff",
   reelDescription:
-    "Final-year B.Tech AI & Data Science engineer in Chennai. Building on-device vision, inertial sensor fusion, multilingual voice agents, medical imaging, and reinforcement learning systems with leakage-controlled benchmarks you can actually reproduce.",
+    "Final-year AI & Data Science engineering student in Chennai building deployed ML systems—not tutorials. Seven hackathon builds across medical imaging, legal NLP, voice AI, on-device sensing, and inertial navigation, each with reproducible, self-audited metrics and honest evaluation of where they still fall short.",
   goalTitle: "Where Honest Evaluation Meets Production AI Systems",
   goalParagraph1:
-    "The habit I'm proudest of is auditing my own numbers before anyone else does. I'd rather ship the honest metric than the inflated one — every model, pipeline, and safety gate is backed by reproducible seeds, leak-free splits, and automated test suites.",
+    "The habit I'm proudest of is auditing my own numbers before anyone else does. I'd rather ship the honest number than the impressive one — every model, pipeline, and safety gate is backed by reproducible seeds, leak-free splits, and automated test suites.",
   goalParagraph2:
-    "Seven time-boxed team builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, iQOO, and Razorpay — plus industry internships at Jaay Technology (jaay.app) and Medfits (realis.in).",
-  tunnelLines: [
-    "MEASURED SIGNAL, ZERO FLUFF",
-    "ENGINEERED FOR",
-    "REAL-WORLD DATA",
-  ],
+    "Seven time-boxed team builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, iQOO, and Razorpay — plus industry experience as a Data Analyst & Quality Analyst Intern at Jaay Technology (jaay.app) and QA testing on realis.in at Medfits.",
   endSubtitle: "Got an ambitious AI or systems challenge in mind?",
   endTitleLine1: "Let's build",
   endTitleLine2: "something real.",
@@ -86,6 +99,65 @@ export const profile = {
   ],
 } as const;
 
+export const activeDeployments: ProjectLink[] = [
+  {
+    label: "MOGUL RL",
+    href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space",
+  },
+  {
+    label: "Realis",
+    href: "https://realis.in",
+  },
+  {
+    label: "Solar Guide",
+    href: "https://solarguide.vercel.app",
+  },
+];
+
+export const auditNotes: AuditNote[] = [
+  {
+    project: "SmartLease Edge",
+    slug: "smartlease-edge",
+    metric: "0.659 → 0.2145 mAP50",
+    finding:
+      "Caught an 81% train/test overlap inflating vision mAP50 before shipping; rebuilt leak-free splits and added an 8-test escalation-only safety gate.",
+  },
+  {
+    project: "MuleCatch",
+    slug: "mulecatch",
+    metric: "0.929 PR-AUC (leak-free)",
+    finding:
+      "Self-audit uncovered a GNN reading a label field as a feature and flagging ~70% of genuine accounts; stripped label fields and evaluated strictly on test seeds 100–119.",
+  },
+  {
+    project: "ShadowNav",
+    slug: "shadownav",
+    metric: "17% → 97% coverage",
+    finding:
+      "Initial uncertainty bands were badly overconfident (17% actual vs 95% claimed); conformal prediction restored calibrated 97% coverage across 991 outages.",
+  },
+  {
+    project: "ProofyX",
+    slug: "proofyx",
+    metric: "Uncalibrated scores removed",
+    finding:
+      "Stripped a hand-tuned confidence calibration that made unmeasured outputs look overconfident; refuses to publish held-out accuracy until benchmarked reproducibly.",
+  },
+];
+
+export const certifications = [
+  {
+    year: "2023",
+    title: "Machine Learning Crash Course",
+    issuer: "Google Cloud",
+  },
+  {
+    year: "2023",
+    title: "Natural Language Processing Specialization",
+    issuer: "DeepLearning.AI",
+  },
+];
+
 export const projects: ProjectItem[] = [
   {
     slug: "briefready",
@@ -100,7 +172,18 @@ export const projects: ProjectItem[] = [
       "A zero-fabrication scoping firewall: every confirmed deliverable must trace to an exact client quote, otherwise it is downgraded to unclear or missing. Gaps go to the client through a login-free Clarity Link in English, Tamil and Hindi. Locking the baseline switches the chat into a scope-creep guard that classifies requests as in scope, grey area or out of scope, and the brief compiles to a real Word document.",
     result:
       "The guarantee is structural: an item can only be marked confirmed if its quote is found in the client's raw message, so the model cannot invent scope.",
+    limitations:
+      "No numerical benchmark is published for this system; verification is structural quote-matching against raw client inputs rather than a held-out dataset score.",
     stack: "TypeScript, Next.js, React, Express, PostgreSQL (JSONB), Sarvam STT",
+    architecture: {
+      caption: "Zero-Fabrication Quote-Verified Scoping Pipeline",
+      stages: [
+        { label: "RAW INPUTS", sublabel: "WhatsApp · Voice (Sarvam STT) · Images" },
+        { label: "QUOTE FIREWALL", sublabel: "Exact Substring Match Gate", highlight: true },
+        { label: "CLARITY LINK", sublabel: "EN · TA · HI Gap Resolution" },
+        { label: "LOCKED BASELINE", sublabel: "Scope-Creep Guard + .docx Export" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -126,8 +209,19 @@ export const projects: ProjectItem[] = [
     approach:
       "A pipeline combining 20 deterministic AML rules, behavioural and temporal profiling, device signals and Louvain graph communities behind a FastAPI backend, with a leakage-controlled evaluation harness: label fields stripped before any detector runs, thresholds tuned on seeds 0–4, every number reported on test seeds 100–119.",
     result:
-      "PR-AUC 0.929 on a hardened synthetic scenario (20 test datasets), against 0.182 for the 20-rule baseline. Caught and removed a GNN label leak during self-audit and shipped 417 backend tests.",
+      "PR-AUC 0.929 on a hardened synthetic scenario (20 test datasets), against 0.182 for the 20-rule baseline. That focused detector beat the full 7-layer pipeline (0.867) and ran ~15× faster. 417 backend tests.",
+    limitations:
+      "Evaluated on hardened synthetic transaction graphs (seeds 100–119) rather than proprietary bank production ledgers; GNN label-leakage bug was caught during self-audit and removed.",
     stack: "Python, FastAPI, NetworkX, Louvain, PyTorch Geometric, React",
+    architecture: {
+      caption: "Leakage-Controlled Graph Ring Detection Pipeline",
+      stages: [
+        { label: "LEDGER STREAM", sublabel: "Label Fields Stripped Pre-Ingest" },
+        { label: "20 AML RULES", sublabel: "Temporal + Device Signals" },
+        { label: "LOUVAIN GRAPH", sublabel: "Fan-Out / Aggregator Communities", highlight: true },
+        { label: "EVAL HARNESS", sublabel: "Seeds 100–119 · 0.929 PR-AUC" },
+      ],
+    },
     note: "Repo is private. Code and evaluation report walkthrough on request.",
     bgColor: "#101018",
     textColor: "#e0e0ff",
@@ -149,7 +243,18 @@ export const projects: ProjectItem[] = [
       "An offline Android app that fuses three signals per inspection: on-device computer vision (YOLOv8n-Seg) for visible defects, acoustic tap analysis for hollow-sounding tile or drywall, and native IR diagnostics for hidden moisture or wiring faults. A deterministic safety-gate module sits downstream — it can only escalate a finding, never suppress one.",
     result:
       "Caught an 81% train/test overlap bug before shipping (which had inflated mAP50 to 0.659), rebuilt the split, and retrained to an honest leak-free 0.2145 mAP50. Safety-gate module carries 8 unit tests asserting it never silently drops a finding.",
+    limitations:
+      "Small leak-free defect dataset yields 0.2145 mAP50 on-device; requires human review escalation for low-confidence detections rather than autonomous sign-off.",
     stack: "Kotlin, PyTorch Lite, CameraX, ONNX, Android",
+    architecture: {
+      caption: "Offline Multi-Modal Android Inspection Pipeline",
+      stages: [
+        { label: "CAMERAX + MIC + IR", sublabel: "100% Offline Device Capture" },
+        { label: "YOLOv8n-SEG ONNX", sublabel: "On-Device Defect Segmentation", highlight: true },
+        { label: "ACOUSTIC + IR FUSION", sublabel: "Hollow Tile & Moisture Signals" },
+        { label: "SAFETY GATE", sublabel: "Escalate-Only · 8 Unit Tests" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -176,7 +281,18 @@ export const projects: ProjectItem[] = [
       "A smartphone-only strapdown dead-reckoning pipeline that estimates position through a GNSS blackout and blends back onto GPS cleanly on re-acquisition, wrapped in a conformal-prediction layer providing calibrated confidence intervals.",
     result:
       "1.7×–43× lower position error than naive strapdown across 991 scored synthetic outages, reproducible from a committed seed with 161 passing tests. Conformal calibration improved actual coverage from 17% to 97%.",
+    limitations:
+      "Scored across 991 synthetic GNSS outage scenarios using committed seeds; field validation on live highway tunnels requires physical vehicle instrumentation.",
     stack: "Python, Kotlin (parity-proven Android port), sensor fusion, conformal prediction",
+    architecture: {
+      caption: "Smartphone-Only GNSS-Denied Inertial Navigation Pipeline",
+      stages: [
+        { label: "PHONE IMU", sublabel: "Accelerometer + Gyroscope" },
+        { label: "STRAPDOWN FUSION", sublabel: "Blackout Dead-Reckoning", highlight: true },
+        { label: "CONFORMAL LAYER", sublabel: "17% → 97% Calibrated Bounds" },
+        { label: "GNSS RE-LOCK", sublabel: "Smooth Blend · 161 Tests" },
+      ],
+    },
     bgColor: "#16131f",
     textColor: "#e8c4ff",
     accentColor: "#7e09f5",
@@ -197,7 +313,18 @@ export const projects: ProjectItem[] = [
       "An OpenEnv-compatible RL environment simulating shipment-exception triage across three difficulty tiers, with a public live demo shipped to Hugging Face Spaces.",
     result:
       "A PyTorch REINFORCE policy trained per tier reached 91% of expert-level performance on the easy tier — a 249% improvement over random baseline — backed by 78 automated tests.",
+    limitations:
+      "91% expert parity is measured on the easy difficulty tier within the simulated Indian freight network; harder multi-disruption tiers remain an open policy-generalisation target.",
     stack: "Python, PyTorch, REINFORCE, Docker, Hugging Face Spaces",
+    architecture: {
+      caption: "OpenEnv Freight-Exception Reinforcement Learning Loop",
+      stages: [
+        { label: "OPENENV SIM", sublabel: "Monsoon · Customs · Damage Tiers" },
+        { label: "REINFORCE POLICY", sublabel: "PyTorch Per-Tier Agent", highlight: true },
+        { label: "REWARD AUDIT", sublabel: "91% Expert · +249% vs Random" },
+        { label: "HF SPACES DEMO", sublabel: "Dockerized · 78 Tests" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -228,7 +355,18 @@ export const projects: ProjectItem[] = [
       "A chest X-ray interpretation system on Google MedGemma-4B paired with Faster R-CNN localization and Grad-CAM visualization across 14 thoracic pathologies.",
     result:
       "0.842 average AUC-ROC across 14 pathologies, 4.7/5.0 patient comprehension score, and top 20% placement on the private Kaggle leaderboard.",
+    limitations:
+      "Research prototype built for Kaggle MedGemma Impact Challenge; not clinically cleared for autonomous diagnosis and intended strictly for patient communication support.",
     stack: "PyTorch, DenseNet-121, MedGemma-4B, Faster R-CNN, OpenCV, DICOM",
+    architecture: {
+      caption: "Grounded Thoracic X-Ray Localization & Patient Explanation Pipeline",
+      stages: [
+        { label: "DICOM X-RAY", sublabel: "14 Thoracic Pathologies" },
+        { label: "DENSENET + R-CNN", sublabel: "0.842 AUC-ROC + Bounding Boxes", highlight: true },
+        { label: "GRAD-CAM", sublabel: "Spatial Attribution Heatmap" },
+        { label: "MEDGEMMA-4B", sublabel: "Plain-Language Report · 4.7/5" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -254,7 +392,18 @@ export const projects: ProjectItem[] = [
       "A voice-first assistant integrating Whisper ASR with fine-tuned IndicBERT, supporting autonomous multi-step legal complaint drafting in Hindi, Tamil, Telugu, Bengali, and English.",
     result:
       "94.2% intent-classification accuracy, 91.8% entity-extraction F1, 12.3% Hindi ASR WER, and 88% expert-reviewed legal draft accuracy.",
+    limitations:
+      "Hindi ASR carries a 12.3% word error rate in noisy audio conditions; drafted complaints require legal review before formal filing.",
     stack: "Python, Whisper ASR, mT5, IndicBERT, FastAPI, Pinecone Vector DB",
+    architecture: {
+      caption: "5-Language Voice-First Legal Complaint Drafting Pipeline",
+      stages: [
+        { label: "WHISPER ASR", sublabel: "HI · TA · TE · BN · EN Speech" },
+        { label: "INDICBERT", sublabel: "94.2% Intent · 91.8% Entity F1", highlight: true },
+        { label: "PINECONE RAG", sublabel: "Statutory Clause Retrieval" },
+        { label: "MT5 DRAFTER", sublabel: "88% Expert-Rated Legal Drafts" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -279,7 +428,18 @@ export const projects: ProjectItem[] = [
       "A multimodal deepfake-detection REST API for images, video, and audio combining ViT, EfficientNet-B4, DINOv2, a frequency-domain CNN, Wav2Vec2 audio detection, GradCAM explanations, and a GPU inference semaphore.",
     result:
       "Degrades gracefully when optional weights are absent; removed uncalibrated confidence inflation so scores reflect real model outputs.",
+    limitations:
+      "No held-out public benchmark accuracy is published yet; evaluation scripts exist in-repo and scores are intentionally left uncalibrated rather than inflated.",
     stack: "Python, PyTorch, FastAPI, ViT, DINOv2, Wav2Vec2, React, Docker",
+    architecture: {
+      caption: "Multimodal Deepfake Detection Ensemble & Inference API",
+      stages: [
+        { label: "MEDIA INGEST", sublabel: "Image · Video · Audio + Auth" },
+        { label: "VISION ENSEMBLE", sublabel: "ViT · EfficientNet · DINOv2 · FFT", highlight: true },
+        { label: "AUDIO + GRADCAM", sublabel: "Wav2Vec2 + Visual Attribution" },
+        { label: "FUSION MLP", sublabel: "GPU Semaphore · Graceful Fallback" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -305,7 +465,18 @@ export const projects: ProjectItem[] = [
       "A full-duplex voice agent tracking every critical fact as heard, corrected, verified, or superseded using epoch arithmetic to drop outdated model/tool results deterministically.",
     result:
       "Barge-in correction in under 300 ms with deterministic epoch-based stale-output rejection and read-back confirmation guards.",
+    limitations:
+      "Tested exclusively on simulated handover transcripts; performs zero clinical diagnosis, prescribing, or treatment recommendations.",
     stack: "Python, LiveKit Agents, Rime TTS, Deepgram, TypeScript",
+    architecture: {
+      caption: "Epoch-Guarded Full-Duplex Clinical Handover Voice Pipeline",
+      stages: [
+        { label: "DEEPGRAM STT", sublabel: "Live Full-Duplex Audio Stream" },
+        { label: "EPOCH GUARD", sublabel: "Drops Stale Tool Results (<300ms)", highlight: true },
+        { label: "FACT LEDGER", sublabel: "Heard → Corrected → Verified" },
+        { label: "RIME TTS", sublabel: "Read-Back Confirmation Relay" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -330,7 +501,18 @@ export const projects: ProjectItem[] = [
       "Compliance-automation NLP pipeline tailored for Indian MSME payment law extraction and validation.",
     result:
       "96.5% payment-term extraction accuracy and an 80% reduction in manual compliance review time.",
+    limitations:
+      "Scoped specifically to Indian MSME payment-term clauses; edge-case multi-party addenda still benefit from human legal sign-off.",
     stack: "Python, NLP, FastAPI, React",
+    architecture: {
+      caption: "MSME Legal Contract Payment-Term Extraction Pipeline",
+      stages: [
+        { label: "CONTRACT DOCS", sublabel: "Invoices & MSME Agreements" },
+        { label: "CLAUSE PARSER", sublabel: "NLP Payment-Term Extractor", highlight: true },
+        { label: "COMPLIANCE CHECK", sublabel: "Statutory Window Validation" },
+        { label: "AUDIT REPORT", sublabel: "96.5% Acc · 80% Time Saved" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -355,7 +537,18 @@ export const projects: ProjectItem[] = [
       "Full-stack HRMS built during Odoo × NMIT Hackathon 2026 with typed Express APIs, Prisma ORM, and a clean React workspace.",
     result:
       "End-to-end employee lifecycle, attendance tracking, and approval flows shipped in a single sprint.",
+    limitations:
+      "Hackathon sprint build scoped to core attendance, leave, and directory modules rather than full multi-country tax filing.",
     stack: "TypeScript, React, Express, Prisma",
+    architecture: {
+      caption: "Typed Full-Stack HR & Attendance Management Architecture",
+      stages: [
+        { label: "REACT UI", sublabel: "Role-Based Employee & HR Views" },
+        { label: "EXPRESS API", sublabel: "Typed Attendance & Leave Routes", highlight: true },
+        { label: "PRISMA ORM", sublabel: "Relational Schema & Migrations" },
+        { label: "APPROVAL FLOW", sublabel: "Audit-Logged Leave Ledger" },
+      ],
+    },
     links: [
       {
         label: "GitHub",
@@ -371,12 +564,27 @@ export const projects: ProjectItem[] = [
     name: "AURASHIELD",
     date: "2026.05",
     dateLabel: "2026",
-    stackShort: "Security, AI",
-    tagsLine: "PYTHON • AI SECURITY • ANOMALY DETECTION",
-    problem: "Automated threat and anomaly detection across real-time telemetry streams.",
-    approach: "Lightweight anomaly scoring and alerting system built for rapid triage.",
-    result: "Open-source security prototype available on GitHub.",
-    stack: "Python, TypeScript, ML",
+    stackShort: "On-Device Scam AI",
+    tagsLine: "PYTHON • ON-DEVICE SCAM DETECTOR • 100% VALIDATION ACCURACY",
+    headline: { value: "100%", label: "validation accuracy (scam detector)" },
+    problem:
+      "Real-time scam messages and deceptive prompts need fast, privacy-preserving screening without shipping sensitive user data to third-party servers.",
+    approach:
+      "Lightweight on-device scam detection classifier engineered for low-latency local inference and clear risk flags.",
+    result:
+      "Reached 100% validation accuracy on its curated scam-detection benchmark; open-source repository published on GitHub.",
+    limitations:
+      "100% accuracy reflects the internal validation set; adversarial phrasing and novel scam templates require ongoing dataset expansion.",
+    stack: "Python, TypeScript, On-Device ML",
+    architecture: {
+      caption: "Privacy-First On-Device Scam Detection Flow",
+      stages: [
+        { label: "LOCAL INPUT", sublabel: "On-Device Message Inspection" },
+        { label: "SCAM CLASSIFIER", sublabel: "Low-Latency Local Inference", highlight: true },
+        { label: "RISK SCORING", sublabel: "Deterministic Alert Thresholds" },
+        { label: "USER WARNING", sublabel: "Zero External Data Egress" },
+      ],
+    },
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/AURASHIELD" },
     ],
@@ -390,11 +598,21 @@ export const projects: ProjectItem[] = [
     date: "2026.05",
     dateLabel: "2026",
     stackShort: "Full-Stack",
-    tagsLine: "TYPESCRIPT • WEB • CIVIC DATA TRACKING",
-    problem: "Tracking policy commitments and public updates in a searchable structured timeline.",
+    tagsLine: "TYPESCRIPT • REACT • NODE.JS • CIVIC DATA TRACKING",
+    problem:
+      "Tracking policy commitments and public updates in a searchable structured timeline.",
     approach: "Structured web tracker with clean filtering and source attribution.",
     result: "Published open-source repository on GitHub.",
+    limitations: "Relies on structured public record ingestion rather than automated live legislative scraping.",
     stack: "TypeScript, React, Node.js",
+    architecture: {
+      caption: "Structured Civic Timeline & Attribution Web Architecture",
+      stages: [
+        { label: "PUBLIC RECORDS", sublabel: "Structured Policy Entries" },
+        { label: "NODE.JS API", sublabel: "Search & Filter Indexing", highlight: true },
+        { label: "REACT TIMELINE", sublabel: "Source-Linked Progress Cards" },
+      ],
+    },
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/politrack" },
     ],
@@ -406,14 +624,26 @@ export const projects: ProjectItem[] = [
     slug: "returnguard-ai",
     name: "ReturnGuard AI",
     date: "2026.07",
-    dateLabel: "2026",
+    dateLabel: "Jul 2026",
     event: "Razorpay AI Buildathon 2026",
     stackShort: "Python, Fraud ML",
     tagsLine: "PYTHON • ML • FRAUD ANALYTICS • RAZORPAY AI BUILDATHON",
-    problem: "E-commerce return abuse drains merchant margins while rigid rules frustrate legitimate buyers.",
-    approach: "Behavioural fraud scoring pipeline built for Razorpay AI Buildathon 2026.",
-    result: "End-to-end return risk scoring prototype and dashboard.",
+    problem:
+      "E-commerce return abuse drains merchant margins while rigid rules frustrate legitimate buyers.",
+    approach:
+      "Behavioural fraud scoring pipeline (also tracked as ReturnSentinel AI during Razorpay AI Buildathon 2026) combining return history signals and risk tiers.",
+    result: "End-to-end return risk scoring prototype and merchant triage dashboard.",
+    limitations: "Trained and demonstrated on synthetic merchant return histories during the buildathon.",
     stack: "Python, Scikit-learn, FastAPI, React",
+    architecture: {
+      caption: "E-Commerce Return Abuse Risk Scoring Pipeline",
+      stages: [
+        { label: "ORDER EVENTS", sublabel: "Return Frequency & SKU Signals" },
+        { label: "RISK MODEL", sublabel: "Scikit-learn Behavioural Scorer", highlight: true },
+        { label: "FASTAPI GATE", sublabel: "Approve · Review · Flag Tiers" },
+        { label: "MERCHANT UI", sublabel: "Explainable Triage Dashboard" },
+      ],
+    },
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/returnguard-ai" },
     ],
@@ -425,13 +655,22 @@ export const projects: ProjectItem[] = [
     slug: "smartroute",
     name: "SmartRoute",
     date: "2026.04",
-    dateLabel: "2026",
+    dateLabel: "Apr 2026",
     stackShort: "Routing, Maps",
-    tagsLine: "PYTHON • TYPESCRIPT • ROUTE OPTIMIZATION",
+    tagsLine: "PYTHON • TYPESCRIPT • GRAPH ROUTE OPTIMIZATION",
     problem: "Optimizing multi-stop delivery and commute routes under dynamic constraints.",
     approach: "Graph-based route planner with interactive visualization.",
-    result: "Open-source routing engine on GitHub.",
+    result: "Open-source routing engine published on GitHub.",
+    limitations: "Uses static/simulated travel-time matrices rather than paid live traffic telemetry feeds.",
     stack: "Python, TypeScript, Graph Algorithms",
+    architecture: {
+      caption: "Multi-Stop Graph Routing Engine",
+      stages: [
+        { label: "WAYPOINTS", sublabel: "Coordinates & Constraints" },
+        { label: "GRAPH SOLVER", sublabel: "Shortest-Path Optimization", highlight: true },
+        { label: "MAP VIEW", sublabel: "Interactive Route Visualization" },
+      ],
+    },
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/SmartRoute" },
     ],
@@ -445,11 +684,20 @@ export const projects: ProjectItem[] = [
     date: "2026.03",
     dateLabel: "Mar 2026",
     stackShort: "Computer Vision",
-    tagsLine: "PYTHON • COMPUTER VISION • SAFETY DETECTION",
+    tagsLine: "PYTHON • OPENCV • PYTORCH • SAFETY DETECTION",
     problem: "Surfacing visual blind spots and hazard zones in real-time camera feeds.",
     approach: "Real-time vision detection and alert prototype.",
     result: "Open-source computer vision repository on GitHub.",
+    limitations: "Prototype evaluated on recorded dash/camera streams rather than automotive-grade hardware.",
     stack: "Python, OpenCV, PyTorch",
+    architecture: {
+      caption: "Real-Time Blind-Spot Hazard Detection Pipeline",
+      stages: [
+        { label: "CAMERA FEED", sublabel: "Frame Capture via OpenCV" },
+        { label: "DETECTOR", sublabel: "PyTorch Object Localization", highlight: true },
+        { label: "ZONE CHECK", sublabel: "Proximity & Hazard Alerts" },
+      ],
+    },
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/BlindSpot" },
     ],
@@ -462,12 +710,23 @@ export const projects: ProjectItem[] = [
     name: "Realis Nutrition",
     date: "2026.01",
     dateLabel: "2026",
-    stackShort: "E-Commerce, Web",
+    stackShort: "E-Commerce, QA",
     tagsLine: "LIVE PRODUCTION WEBSITE • E-COMMERCE • REALIS.IN",
-    problem: "Modern direct-to-consumer storefront and product experience for Realis Nutrition.",
-    approach: "Production e-commerce platform tested and refined for real-world shoppers.",
-    result: "Live production site serving customers at realis.in.",
+    problem:
+      "Ensuring checkout, catalog, and storefront reliability for a live direct-to-consumer nutrition brand.",
+    approach:
+      "End-to-end e-commerce platform QA testing at Medfits for realis.in across product browsing and shopper flows.",
+    result: "Live production e-commerce storefront serving customers at realis.in.",
+    limitations: "Contribution focused on QA testing and storefront verification at Medfits rather than backend ERP ownership.",
     stack: "Web, E-Commerce, QA Testing",
+    architecture: {
+      caption: "Production E-Commerce QA & Storefront Verification",
+      stages: [
+        { label: "CATALOG FLOWS", sublabel: "Product & Variant Checks" },
+        { label: "CART & CHECKOUT", sublabel: "End-to-End QA Verification", highlight: true },
+        { label: "LIVE STORE", sublabel: "realis.in Production" },
+      ],
+    },
     links: [{ label: "Live Site", href: "https://realis.in" }],
     bgColor: "#121814",
     textColor: "#b7e4c7",
@@ -478,12 +737,22 @@ export const projects: ProjectItem[] = [
     name: "Solar Guide",
     date: "2026.01",
     dateLabel: "2026",
-    stackShort: "Web App, Vercel",
+    stackShort: "Next.js, Vercel",
     tagsLine: "NEXT.JS • LIVE WEB APPLICATION • SOLAR ENERGY GUIDE",
-    problem: "Helping homeowners evaluate rooftop solar sizing, savings, and installation steps clearly.",
-    approach: "Interactive web guide and calculator deployed on Vercel.",
-    result: "Live web application at solarguide.vercel.app.",
+    problem:
+      "Helping homeowners evaluate rooftop solar sizing, savings, and installation steps clearly.",
+    approach: "Interactive web guide and calculator deployed live on Vercel.",
+    result: "Live web application serving users at solarguide.vercel.app.",
+    limitations: "Savings estimates use regional average tariff assumptions rather than utility-specific smart-meter APIs.",
     stack: "TypeScript, React, Next.js, Vercel",
+    architecture: {
+      caption: "Interactive Rooftop Solar Sizing & Savings Calculator",
+      stages: [
+        { label: "USAGE INPUT", sublabel: "Monthly Bill & Roof Area" },
+        { label: "SIZING ENGINE", sublabel: "kW Capacity & Payback Model", highlight: true },
+        { label: "VERCEL EDGE", sublabel: "solarguide.vercel.app Live" },
+      ],
+    },
     links: [{ label: "Live Site", href: "https://solarguide.vercel.app" }],
     bgColor: "#1a170e",
     textColor: "#ffe66d",
@@ -536,8 +805,12 @@ export const sprints: SprintItem[] = [
     event: "Razorpay AI Buildathon 2026",
     organiser: "Razorpay",
     dateLabel: "Jul 2026",
-    project: "ReturnGuard AI",
+    project: "ReturnGuard AI (ReturnSentinel AI)",
     stack: "Python, ML, fraud analytics",
+    link: {
+      label: "GitHub",
+      href: "https://github.com/muhammedsayeedurrahman/returnguard-ai",
+    },
   },
   {
     event: "Bharatiya Antariksh Hackathon 2026",
@@ -626,13 +899,13 @@ export const experience = [
     company: "Jaay Technology (jaay.app)",
     period: "Jul – Oct 2026",
     summary:
-      "Data analysis, QA validation, and production reliability workflows for jaay.app.",
+      "Data analysis, QA validation, and production reliability workflows on jaay.app.",
   },
   {
-    role: "Platform QA & Web Development",
+    role: "E-Commerce Platform QA Tester",
     company: "Medfits (realis.in)",
     period: "2026",
     summary:
-      "End-to-end testing of the realis.in e-commerce platform and production web delivery.",
+      "Tested the realis.in e-commerce platform across catalog, cart, and shopper workflows.",
   },
 ];

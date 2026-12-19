@@ -10,11 +10,21 @@ export class AmbientAudio {
   private phase = 0;
   private amp = 0;
   private raf = 0;
+  private listeners: ((playing: boolean) => void)[] = [];
 
   constructor(canvas: HTMLCanvasElement | null) {
     this.canvas = canvas;
     document.addEventListener("visibilitychange", this.onVisibilityChange);
     this.drawOnce();
+  }
+
+  public onChange(cb: (playing: boolean) => void): void {
+    this.listeners.push(cb);
+    cb(this.isPlaying);
+  }
+
+  public getIsPlaying(): boolean {
+    return this.isPlaying;
   }
 
   public toggle(): void {
@@ -54,6 +64,7 @@ export class AmbientAudio {
       this.gain.gain.linearRampToValueAtTime(this.isPlaying ? 0.045 : 0.0001, now + 0.35);
     }
 
+    this.listeners.forEach((cb) => cb(this.isPlaying));
     this.startLoop();
   }
 

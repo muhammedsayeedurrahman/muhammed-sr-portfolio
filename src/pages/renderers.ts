@@ -4,6 +4,8 @@ import {
   sprints,
   capabilities,
   experience,
+  certifications,
+  auditNotes,
   type ProjectItem,
 } from "../data/content";
 
@@ -64,6 +66,31 @@ function renderProjectCard(p: ProjectItem): string {
   `;
 }
 
+function renderCapabilityWipeRows(): string {
+  return `
+    <div class="wipe-list" role="list">
+      ${capabilities
+        .map(
+          (c) => `
+        <div class="wipe-row" role="listitem" tabindex="0">
+          <div class="wipe-row-base">
+            <span class="wipe-num">${c.number}</span>
+            <span class="wipe-title">${escapeHtml(c.title)}</span>
+            <span class="wipe-meta">${escapeHtml(c.items.map((i) => i.name).join(" · "))}</span>
+          </div>
+          <div class="wipe-row-mask" aria-hidden="true">
+            <span class="wipe-num">${c.number}</span>
+            <span class="wipe-title">${escapeHtml(c.title)}</span>
+            <span class="wipe-meta">${escapeHtml(c.note)} — ${escapeHtml(c.items.map((i) => i.tools).join(" | "))}</span>
+          </div>
+        </div>
+      `
+        )
+        .join("")}
+    </div>
+  `;
+}
+
 function renderFooterAndEnd(nextLabel: string, nextRoute: string): string {
   return `
     <section id="end-section" class="section" data-dark-section="true">
@@ -97,6 +124,15 @@ function renderFooterAndEnd(nextLabel: string, nextRoute: string): string {
           <div class="footer-col-label">Direct Contact</div>
           <div class="footer-socials-list">
             <a class="footer-socials-line" href="mailto:${profile.email}">${escapeHtml(profile.email)}</a>
+            <button
+              type="button"
+              class="footer-copy-btn"
+              data-copy-text="${profile.email}"
+              data-copy-label="EMAIL COPIED TO CLIPBOARD"
+              data-cursor-label="COPY"
+            >
+              ⧉ Copy email address
+            </button>
             <a class="footer-socials-line" href="${profile.github}" target="_blank" rel="noopener noreferrer">${escapeHtml(profile.githubHandle)}</a>
           </div>
         </div>
@@ -109,7 +145,7 @@ function renderFooterAndEnd(nextLabel: string, nextRoute: string): string {
       </div>
     </footer>
 
-    <section id="scroll-nav-section" class="section" data-route="${nextRoute}" data-cursor-label="NEXT">
+    <section id="scroll-nav-section" class="section" data-route="${nextRoute}" data-cursor-label="NEXT" tabindex="0" role="link" aria-label="Go to ${escapeHtml(nextLabel)}">
       <div id="scroll-nav-content">
         <div id="scroll-nav-subtitle">Continue exploring<br />Next Page</div>
         <div id="scroll-nav-text">${escapeHtml(nextLabel)} →</div>
@@ -126,10 +162,8 @@ export function renderHomePage(): string {
     <div id="home" class="page">
       <!-- 7-LAYER PRECISION CINEMATIC HERO -->
       <section id="home-hero" class="hero-cinematic" data-dark-section="true" aria-label="Cinematic Hero">
-        <!-- Layer 1: Atmospheric blurred poster background fill (zero black bars) -->
         <div class="hero-bg-fill" aria-hidden="true"></div>
 
-        <!-- Layer 2: Native 16:9 hero-reel.mp4 video stage -->
         <div class="hero-media-stage">
           <video
             id="hero-reel-video"
@@ -144,13 +178,9 @@ export function renderHomePage(): string {
           ></video>
         </div>
 
-        <!-- Layer 3: Subtle bottom contrast overlay for crisp text legibility -->
         <div class="hero-contrast-overlay" aria-hidden="true"></div>
-
-        <!-- Layer 4: Organic feathered navy gradient protecting upper-left logo -->
         <div class="hero-logo-shade" aria-hidden="true"></div>
 
-        <!-- Layer 6: Independent Hero Heading & CTA (positioned clear of astronaut & logo) -->
         <div class="hero-foreground">
           <div class="hero-copy-block">
             <p class="hero-eyebrow">${escapeHtml(profile.name)} · ${escapeHtml(profile.role)} · ${escapeHtml(profile.location)}</p>
@@ -169,7 +199,6 @@ export function renderHomePage(): string {
               </button>
             </div>
 
-            <!-- Layer 7: Interactive Video Controls -->
             <div class="hero-video-controls" aria-label="Hero video controls">
               <span id="hero-stage-label" class="hero-stage-label" aria-live="polite">01 / SPACE TO CORRIDOR</span>
               <button
@@ -197,7 +226,7 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- REEL / SIGNAL SECTION WITH 3D ELECTRIC-BLUE RIBBON -->
+      <!-- REEL / SIGNAL SECTION WITH SCROLL-LIT TEXT & 3D-SHADED RIBBON -->
       <section id="home-reel" class="section">
         <div class="crosshair-rail" style="margin-bottom: 36px;">
           <span class="crosshair-plus"></span>
@@ -212,8 +241,8 @@ export function renderHomePage(): string {
             <div>${escapeHtml(profile.reelTitleLine1)}</div>
             <div>${escapeHtml(profile.reelTitleLine2)}</div>
           </h2>
-          <div id="home-reel-content" data-reveal>
-            <p id="home-reel-desc">${escapeHtml(profile.reelDescription)}</p>
+          <div id="home-reel-content">
+            <p id="home-reel-desc" data-scroll-lit>${escapeHtml(profile.reelDescription)}</p>
             <a class="pill-cta" href="/about" data-route="/about" data-cursor-label="ABOUT">
               <span class="pill-dot"></span>
               <span>About My Work</span>
@@ -222,12 +251,11 @@ export function renderHomePage(): string {
           </div>
         </div>
 
-        <!-- Live 3D Electric-Blue Ribbon -->
         <div class="reel-ribbon-wrap" aria-hidden="true">
           <canvas id="reel-ribbon-canvas"></canvas>
         </div>
 
-        <div id="home-reel-video-container" class="cursor-target" data-dark-section="true" data-open-reel="true" data-cursor-label="PLAY REEL" data-reveal>
+        <div id="home-reel-video-container" class="cursor-target" data-dark-section="true" data-open-reel="true" data-cursor-label="PLAY REEL" tabindex="0" role="button" aria-label="Open full-screen hero reel" data-reveal>
           <div class="reel-marquee-bar" aria-hidden="true">
             <div class="reel-marquee-track">
               <span>${marqueeChunk.repeat(6)}</span>
@@ -273,7 +301,7 @@ export function renderHomePage(): string {
       <!-- FEATURED WORK -->
       <section id="home-featured" class="section">
         <div id="home-featured-title-top">
-          <h2 id="home-featured-title">Featured Work</h2>
+          <h2 id="home-featured-title" data-reveal>Featured Work</h2>
           <p id="home-featured-disclaimer">
             A selection of production AI pipelines, on-device vision apps, and reproducible research systems.
           </p>
@@ -292,17 +320,72 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- GOAL INTRO + INTERACTIVE 3D CROSSES WEBGL2 SHOWCASE -->
+      <!-- CAPABILITIES CENTER-OUT WIPE BAND -->
+      <section id="home-capabilities" class="section">
+        <div class="wipe-section-head">
+          <span class="section-eyebrow">WHAT I BUILD · HOVER OR FOCUS ROWS</span>
+          <h2 class="wipe-section-title" data-reveal>Pipeline Capabilities</h2>
+        </div>
+        ${renderCapabilityWipeRows()}
+      </section>
+
+      <!-- GOAL INTRO + ROTATING PRESS-TO-AUDIT HONEST EVALUATION REVEAL -->
       <section id="home-goal-intro" class="section">
         <div class="goal-intro-grid">
-          <h2 id="home-goal-title" data-reveal>${escapeHtml(profile.goalTitle)}</h2>
-          <div id="home-goal-texts" data-reveal>
+          <h2 id="home-goal-title" data-scroll-lit>${escapeHtml(profile.goalTitle)}</h2>
+          <div id="home-goal-texts">
             <p>${escapeHtml(profile.goalParagraph1)}</p>
             <p>${escapeHtml(profile.goalParagraph2)}</p>
+
+            <div class="audit-press-row">
+              <button
+                id="audit-press-btn"
+                class="audit-press-btn"
+                type="button"
+                aria-expanded="false"
+                aria-controls="audit-notes-panel"
+                data-cursor-label="AUDIT"
+              >
+                <svg class="audit-press-ring" viewBox="0 0 120 120" aria-hidden="true">
+                  <defs>
+                    <path id="auditCirclePath" d="M 60,60 m -42,0 a 42,42 0 1,1 84,0 a 42,42 0 1,1 -84,0" />
+                  </defs>
+                  <text>
+                    <textPath href="#auditCirclePath" startOffset="0%">
+                      • PRESS TO AUDIT • HONEST CAVEATS • PRESS TO AUDIT •
+                    </textPath>
+                  </text>
+                </svg>
+                <span class="audit-press-core" aria-hidden="true">✦</span>
+              </button>
+              <div class="audit-press-caption">
+                <strong>Self-Audit Ledger</strong>
+                <span>Press or hold to inspect the leakage catches and evaluation caveats behind the metrics.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="audit-notes-panel" class="audit-notes-panel" hidden>
+          <div class="audit-notes-grid">
+            ${auditNotes
+              .map(
+                (n) => `
+              <a class="audit-note-card" href="/projects/${n.slug}" data-route="/projects/${n.slug}">
+                <div class="audit-note-top">
+                  <strong>${escapeHtml(n.project)}</strong>
+                  <span class="audit-note-metric">${escapeHtml(n.metric)}</span>
+                </div>
+                <p>${escapeHtml(n.finding)}</p>
+              </a>
+            `
+              )
+              .join("")}
           </div>
         </div>
       </section>
 
+      <!-- INTERACTIVE 3D CROSSES WEBGL2 SHOWCASE -->
       <section id="home-goal-3d" class="section">
         <div id="home-goal-3d-viewport" data-dark-section="true" data-cursor-label="CLICK TO SCATTER">
           <div class="goal-3d-hud">
@@ -336,13 +419,13 @@ export function renderAboutPage(): string {
 
       <section class="about-content-band section">
         <div class="about-bio-grid">
-          <h2 class="about-bio-heading">Engineer in training, obsessed with honest metrics.</h2>
+          <h2 class="about-bio-heading" data-scroll-lit>Engineer in training, obsessed with honest metrics.</h2>
           <div class="about-bio-body">
             <p>
               I'm a final-year B.Tech student in Artificial Intelligence and Data Science at
-              ${escapeHtml(profile.university)}, Chennai. Seven time-boxed team builds so far,
-              spanning medical imaging, legal NLP, voice AI, on-device sensing, and inertial
-              navigation — each with metrics I can reproduce and defend.
+              ${escapeHtml(profile.university)}, Chennai (${escapeHtml(profile.degree)}). Seven
+              time-boxed team builds so far, spanning medical imaging, legal NLP, voice AI,
+              on-device sensing, and inertial navigation — each with metrics I can reproduce and defend.
             </p>
             <p class="about-quote">
               The habit I'm proudest of is auditing my own numbers before anyone else does.
@@ -360,27 +443,49 @@ export function renderAboutPage(): string {
           ${profile.ecosystem.map((e) => `<span class="ecosystem-pill">${escapeHtml(e)}</span>`).join("")}
         </div>
 
-        <h3 class="about-bio-heading" style="margin-bottom: 32px; font-size: clamp(1.8rem, 3.2vw, 2.8rem);">
+        <h3 class="about-bio-heading" style="margin-bottom: 24px; font-size: clamp(1.8rem, 3.2vw, 2.8rem);">
           Capabilities
         </h3>
-        <div class="capability-grid">
-          ${capabilities
+        <div style="margin-bottom: 72px;">
+          ${renderCapabilityWipeRows()}
+        </div>
+
+        <h3 class="about-bio-heading" style="margin-bottom: 24px; font-size: clamp(1.8rem, 3.2vw, 2.8rem);">
+          Experience &amp; Certifications
+        </h3>
+        <div class="wipe-list" style="margin-bottom: 56px;">
+          ${experience
             .map(
-              (c) => `
-            <div class="capability-card">
-              <div class="capability-num">${c.number}</div>
-              <div class="capability-title">${escapeHtml(c.title)}</div>
-              <div class="capability-note">${escapeHtml(c.note)}</div>
-              ${c.items
-                .map(
-                  (item) => `
-                <div class="capability-item">
-                  <h4>${escapeHtml(item.name)}</h4>
-                  <p>${escapeHtml(item.tools)}</p>
-                </div>
-              `
-                )
-                .join("")}
+              (ex) => `
+            <div class="wipe-row wipe-row-compact" tabindex="0">
+              <div class="wipe-row-base">
+                <span class="wipe-num">${escapeHtml(ex.period)}</span>
+                <span class="wipe-title wipe-title-sm">${escapeHtml(ex.role)}</span>
+                <span class="wipe-meta">${escapeHtml(ex.company)}</span>
+              </div>
+              <div class="wipe-row-mask" aria-hidden="true">
+                <span class="wipe-num">${escapeHtml(ex.period)}</span>
+                <span class="wipe-title wipe-title-sm">${escapeHtml(ex.company)}</span>
+                <span class="wipe-meta">${escapeHtml(ex.summary)}</span>
+              </div>
+            </div>
+          `
+            )
+            .join("")}
+          ${certifications
+            .map(
+              (cert) => `
+            <div class="wipe-row wipe-row-compact" tabindex="0">
+              <div class="wipe-row-base">
+                <span class="wipe-num">${escapeHtml(cert.year)}</span>
+                <span class="wipe-title wipe-title-sm">${escapeHtml(cert.title)}</span>
+                <span class="wipe-meta">${escapeHtml(cert.issuer)}</span>
+              </div>
+              <div class="wipe-row-mask" aria-hidden="true">
+                <span class="wipe-num">CERT</span>
+                <span class="wipe-title wipe-title-sm">${escapeHtml(cert.title)}</span>
+                <span class="wipe-meta">Completed ${escapeHtml(cert.year)} · ${escapeHtml(cert.issuer)}</span>
+              </div>
             </div>
           `
             )
@@ -388,23 +493,8 @@ export function renderAboutPage(): string {
         </div>
 
         <h3 class="about-bio-heading" style="margin-bottom: 24px; font-size: clamp(1.8rem, 3.2vw, 2.8rem);">
-          Experience &amp; Time-Boxed Builds
+          Time-Boxed Builds (7 Hackathons)
         </h3>
-        <div class="sprints-table" style="margin-bottom: 48px;">
-          ${experience
-            .map(
-              (ex) => `
-            <div class="sprint-row">
-              <strong>${escapeHtml(ex.role)}</strong>
-              <span>${escapeHtml(ex.company)}</span>
-              <span>${escapeHtml(ex.summary)}</span>
-              <span>${escapeHtml(ex.period)}</span>
-            </div>
-          `
-            )
-            .join("")}
-        </div>
-
         <div class="sprints-table">
           ${sprints
             .map(
@@ -449,9 +539,35 @@ export function renderProjectsPage(): string {
   `;
 }
 
-export function renderProjectDetailPage(slug: string): string {
-  const idx = projects.findIndex((p) => p.slug === slug);
-  const project = idx >= 0 ? projects[idx] : projects[0];
+function renderArchitectureDiagram(project: ProjectItem): string {
+  return `
+    <div class="project-detail-hero-card project-detail-schematic" aria-label="${escapeHtml(project.name)} system architecture">
+      <div class="schematic-meta">${escapeHtml(project.architecture.caption)}</div>
+      <div class="schematic-flow">
+        ${project.architecture.stages
+          .map(
+            (st, idx) => `
+          ${idx > 0 ? `<span class="schematic-arrow" aria-hidden="true">→</span>` : ""}
+          <div class="schematic-node${st.highlight ? " is-accent" : ""}">
+            <span class="schematic-node-step">0${idx + 1}</span>
+            <strong>${escapeHtml(st.label)}</strong>
+            <small>${escapeHtml(st.sublabel)}</small>
+          </div>
+        `
+          )
+          .join("")}
+      </div>
+      ${
+        project.headline
+          ? `<div class="schematic-caption">MEASURED OUTCOME: ${escapeHtml(project.headline.value)} — ${escapeHtml(project.headline.label)}</div>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+export function renderProjectDetailPage(project: ProjectItem): string {
+  const idx = projects.findIndex((p) => p.slug === project.slug);
   const nextProject = projects[(Math.max(0, idx) + 1) % projects.length];
 
   return `
@@ -459,7 +575,7 @@ export function renderProjectDetailPage(slug: string): string {
       <section id="project-details" class="section" data-dark-section="true">
         <div class="project-detail-header">
           <div>
-            <div style="font-family:var(--font-mono);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.7;margin-bottom:14px;">
+            <div style="font-family:var(--font-mono);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.72;margin-bottom:14px;">
               ${escapeHtml(project.dateLabel)}${project.event ? ` · ${escapeHtml(project.event)}` : ""}
             </div>
             <h1 class="project-detail-title">${escapeHtml(project.name)}</h1>
@@ -489,18 +605,10 @@ export function renderProjectDetailPage(slug: string): string {
         ${
           project.image
             ? `<div class="project-detail-hero-card"><img src="${project.image}" alt="${escapeHtml(project.name)}" /></div>`
-            : `<div class="project-detail-hero-card project-detail-schematic">
-                <div class="schematic-meta">${escapeHtml(project.tagsLine)}</div>
-                <div class="schematic-flow">
-                  <span class="schematic-node">INPUT SIGNAL</span>
-                  <span class="schematic-arrow">→</span>
-                  <span class="schematic-node is-accent">${escapeHtml(project.stackShort.toUpperCase())}</span>
-                  <span class="schematic-arrow">→</span>
-                  <span class="schematic-node">${escapeHtml(project.headline ? project.headline.value : "VERIFIED OUTPUT")}</span>
-                </div>
-                ${project.headline ? `<div class="schematic-caption">${escapeHtml(project.headline.label)}</div>` : ""}
-              </div>`
+            : ""
         }
+
+        ${renderArchitectureDiagram(project)}
 
         <div class="project-detail-body">
           <div class="detail-block">
@@ -512,13 +620,14 @@ export function renderProjectDetailPage(slug: string): string {
             <p>${escapeHtml(project.approach)}</p>
           </div>
           <div class="detail-block">
-            <h3>03 / Measured Results &amp; Evaluation</h3>
+            <h3>03 / Measured Results</h3>
             <p>${escapeHtml(project.result)}</p>
-            ${project.note ? `<p style="margin-top:12px;opacity:0.7;font-size:0.88rem;">Note: ${escapeHtml(project.note)}</p>` : ""}
+            ${project.note ? `<p style="margin-top:12px;opacity:0.72;font-size:0.88rem;">Note: ${escapeHtml(project.note)}</p>` : ""}
           </div>
           <div class="detail-block">
-            <h3>04 / Implementation Stack</h3>
-            <p style="font-family:var(--font-mono);font-size:0.86rem;line-height:1.7;">${escapeHtml(project.stack)}</p>
+            <h3>04 / Evaluation Limitations &amp; Stack</h3>
+            <p>${escapeHtml(project.limitations)}</p>
+            <p style="margin-top:14px;font-family:var(--font-mono);font-size:0.82rem;opacity:0.85;">${escapeHtml(project.stack)}</p>
           </div>
         </div>
       </section>
@@ -554,6 +663,31 @@ export function renderResumePage(): string {
         </div>
       </section>
 
+      ${renderFooterAndEnd("Home", "/")}
+    </div>
+  `;
+}
+
+export function renderNotFoundPage(pathname: string): string {
+  return `
+    <div id="not-found" class="page">
+      <section class="not-found-section section" data-dark-section="true">
+        <div class="not-found-code">404</div>
+        <h1 class="not-found-title">Route not found.</h1>
+        <p class="not-found-desc">
+          No page or project exists at <code>${escapeHtml(pathname)}</code>.
+          Explore the full project index or return to the homepage.
+        </p>
+        <div class="not-found-actions">
+          <a class="pill-cta" href="/" data-route="/" data-cursor-label="HOME">
+            <span class="pill-dot"></span>
+            <span>Back to Home</span>
+          </a>
+          <a class="hero-control-pill" href="/projects" data-route="/projects" data-cursor-label="WORK">
+            ALL PROJECTS (${projects.length}) →
+          </a>
+        </div>
+      </section>
       ${renderFooterAndEnd("Home", "/")}
     </div>
   `;

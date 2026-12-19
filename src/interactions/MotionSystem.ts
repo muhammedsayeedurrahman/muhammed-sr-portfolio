@@ -1,14 +1,21 @@
 /**
- * MotionSystem — Signature tactile interactions matching praneeth-zenku-portfolio.tech:
- * 1. Magnetic cursor pull on pills & icon buttons
- * 2. 3D depth-parallax tilt + radial sheen on .project-item cards
- * 3. Scroll-synced rotation on .crosshair-plus markers
- * 4. IntersectionObserver scroll-reveal masks for headings, cards, and rows
+ * MotionSystem — Tactile motion & editorial scroll-scrubbing:
+ * 1. Scroll-scrubbed word-by-word text illumination ([data-scroll-lit])
+ * 2. Magnetic cursor pull on pills & action buttons
+ * 3. 3D depth-parallax tilt + radial sheen on .project-item cards
+ * 4. Scroll-synced rotation on .crosshair-plus markers
+ * 5. IntersectionObserver scroll-reveal masks ([data-reveal])
  */
+
+interface ScrollLitBlock {
+  el: HTMLElement;
+  words: HTMLElement[];
+}
 
 export class MotionSystem {
   private cleanups: (() => void)[] = [];
   private observer: IntersectionObserver | null = null;
+  private scrollLitBlocks: ScrollLitBlock[] = [];
 
   public mount(): void {
     this.destroy();
@@ -29,16 +36,62 @@ export class MotionSystem {
             }
           });
         },
-        { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+        { threshold: 0.1, rootMargin: "0px 0px -32px 0px" }
       );
       revealEls.forEach((el) => this.observer?.observe(el));
     }
+
+    // 2. Scroll-scrubbed editorial text illumination ([data-scroll-lit])
+    const litEls = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-lit]"));
+    litEls.forEach((el) => {
+      if (reduceMotion) {
+        el.classList.add("is-fully-lit");
+        return;
+      }
+      const raw = (el.textContent || "").trim();
+      if (!raw) return;
+      const tokens = raw.split(/\s+/);
+      el.innerHTML = tokens
+        .map((w) => `<span class="lit-word">${w.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</span>`)
+        .join(" ");
+      const words = Array.from(el.querySelectorAll<HTMLElement>(".lit-word"));
+      this.scrollLitBlocks.push({ el, words });
+    });
+
+    const updateScrollEffects = () => {
+      // Crosshair rotation
+      if (!reduceMotion) {
+        const deg = (window.scrollY * 0.18) % 360;
+        document.querySelectorAll<HTMLElement>(".crosshair-plus").forEach((c, idx) => {
+          const dir = idx % 2 === 0 ? 1 : -1;
+          c.style.transform = `rotate(${(deg * dir).toFixed(1)}deg)`;
+        });
+      }
+
+      // Word-by-word scroll illumination
+      const vh = window.innerHeight;
+      for (const block of this.scrollLitBlocks) {
+        const rect = block.el.getBoundingClientRect();
+        // Progress 0 when block enters bottom 92% of viewport, 1 when top reaches 32%
+        const start = vh * 0.92;
+        const end = vh * 0.28;
+        const progress = Math.max(0, Math.min(1, (start - rect.top) / Math.max(1, start - end)));
+        const litCount = Math.floor(progress * (block.words.length + 1));
+        for (let i = 0; i < block.words.length; i++) {
+          block.words[i].classList.toggle("is-lit", i < litCount);
+        }
+      }
+    };
+
+    updateScrollEffects();
+    window.addEventListener("scroll", updateScrollEffects, { passive: true });
+    this.cleanups.push(() => window.removeEventListener("scroll", updateScrollEffects));
 
     if (reduceMotion || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
       return;
     }
 
-    // 2. Magnetic hover on pills & action buttons
+    // 3. Magnetic hover on pills & action buttons
     const magneticEls = document.querySelectorAll<HTMLElement>(
       ".pill-cta, .hero-control-pill, #header-right-talk-btn, #header-right-menu-btn, #header-right-sound-btn, #footer-bottom-up"
     );
@@ -60,7 +113,7 @@ export class MotionSystem {
       });
     });
 
-    // 3. 3D Depth-Parallax Tilt + Spotlight on Project Cards
+    // 4. 3D Depth-Parallax Tilt + Spotlight on Project Cards
     const cards = document.querySelectorAll<HTMLElement>(".project-item");
     cards.forEach((card) => {
       const main = card.querySelector<HTMLElement>(".project-item-main");
@@ -68,11 +121,11 @@ export class MotionSystem {
 
       const onMove = (e: PointerEvent) => {
         const rect = main.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width; // 0..1
-        const ny = (e.clientY - rect.top) / rect.height; // 0..1
-        const rx = (0.5 - ny) * 8; // degrees
-        const ry = (nx - 0.5) * 10; // degrees
-        const px = (nx - 0.5) * -18; // px depth shift
+        const nx = (e.clientX - rect.left) / rect.width;
+        const ny = (e.clientY - rect.top) / rect.height;
+        const rx = (0.5 - ny) * 8;
+        const ry = (nx - 0.5) * 10;
+        const px = (nx - 0.5) * -18;
         const py = (ny - 0.5) * -14;
 
         main.style.setProperty("--tilt-x", `${rx.toFixed(2)}deg`);
@@ -99,22 +152,12 @@ export class MotionSystem {
         card.removeEventListener("pointerleave", onLeave);
       });
     });
-
-    // 4. Scroll-synced rotation on crosshair `+` icons
-    const onScroll = () => {
-      const deg = (window.scrollY * 0.18) % 360;
-      document.querySelectorAll<HTMLElement>(".crosshair-plus").forEach((c, idx) => {
-        const dir = idx % 2 === 0 ? 1 : -1;
-        c.style.transform = `rotate(${(deg * dir).toFixed(1)}deg)`;
-      });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-    this.cleanups.push(() => window.removeEventListener("scroll", onScroll));
   }
 
   public destroy(): void {
     this.observer?.disconnect();
     this.observer = null;
+    this.scrollLitBlocks = [];
     this.cleanups.forEach((fn) => fn());
     this.cleanups = [];
   }
