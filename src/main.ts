@@ -17,6 +17,7 @@ import {
   renderEvidenceEntryById,
 } from "./pages/renderers";
 import type { ActiveStage, WebGLEngine } from "./webgl/WebGLEngine";
+import type { SiteThemeMode } from "./webgl/HomeBalloonsScene";
 
 const pageContainer = document.getElementById("page-container") as HTMLElement;
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
@@ -39,6 +40,120 @@ const reelModalClose = document.getElementById("reel-modal-close") as HTMLButton
 const reelModalVideo = document.getElementById("reel-modal-video") as HTMLVideoElement;
 const activeHud = document.getElementById("active-deployments-hud") as HTMLElement;
 const copyToast = document.getElementById("copy-toast") as HTMLElement;
+const themeHoldBtn = document.getElementById("theme-hold-btn") as HTMLButtonElement | null;
+
+// Curated 3-mode visual theme manager (long-press bottom-center button to cycle)
+const THEME_ORDER: { mode: SiteThemeMode; label: string }[] = [
+  { mode: "editorial", label: "THEME · STUDIO EDITORIAL" },
+  { mode: "obsidian", label: "THEME · OBSIDIAN DARK" },
+  { mode: "blueprint", label: "THEME · COBALT BLUEPRINT" },
+];
+let currentTheme: SiteThemeMode = "editorial";
+
+function applySiteTheme(mode: SiteThemeMode, announce = false): void {
+  currentTheme = mode;
+  document.body.classList.toggle("site-theme-obsidian", mode === "obsidian");
+  document.body.classList.toggle("site-theme-blueprint", mode === "blueprint");
+  try {
+    window.localStorage.setItem("msr-portfolio-theme", mode);
+  } catch {
+    // ignore storage errors in private browsing
+  }
+  engine?.setTheme(mode);
+  updateScrollState();
+  if (announce) {
+    const info = THEME_ORDER.find((t) => t.mode === mode);
+    if (info) showToast(info.label);
+  }
+}
+
+try {
+  const saved = window.localStorage.getItem("msr-portfolio-theme") as SiteThemeMode | null;
+  if (saved && THEME_ORDER.some((t) => t.mode === saved)) {
+    currentTheme = saved;
+    document.body.classList.toggle("site-theme-obsidian", saved === "obsidian");
+    document.body.classList.toggle("site-theme-blueprint", saved === "blueprint");
+  }
+} catch {
+  // ignore
+}
+
+function cycleSiteTheme(): void {
+  const idx = THEME_ORDER.findIndex((t) => t.mode === currentTheme);
+  const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
+  applySiteTheme(next.mode, true);
+}
+
+// Wire bottom-center long-press (550ms) theme switcher with smooth SVG radial progress
+if (themeHoldBtn) {
+  const HOLD_MS = 550;
+  let holdRaf = 0;
+  let holdStart = 0;
+  let completedHold = false;
+
+  const setProgress = (p: number) => {
+    themeHoldBtn.style.setProperty("--hold-progress", Math.max(0, Math.min(1, p)).toFixed(3));
+  };
+
+  const cancelHold = (showHintIfShort: boolean) => {
+    if (holdRaf) {
+      cancelAnimationFrame(holdRaf);
+      holdRaf = 0;
+    }
+    const elapsed = holdStart ? performance.now() - holdStart : 0;
+    holdStart = 0;
+    themeHoldBtn.classList.remove("is-holding");
+    setProgress(0);
+    if (showHintIfShort && !completedHold && elapsed >= 0 && elapsed < HOLD_MS) {
+      showToast("HOLD 0.6s TO SWITCH THEME");
+    }
+    completedHold = false;
+  };
+
+  const startHold = () => {
+    if (holdRaf) return;
+    completedHold = false;
+    holdStart = performance.now();
+    themeHoldBtn.classList.add("is-holding");
+
+    const step = (now: number) => {
+      const p = (now - holdStart) / HOLD_MS;
+      if (p >= 1) {
+        completedHold = true;
+        setProgress(1);
+        cycleSiteTheme();
+        themeHoldBtn.classList.add("is-switched");
+        window.setTimeout(() => themeHoldBtn.classList.remove("is-switched"), 360);
+        cancelHold(false);
+        return;
+      }
+      setProgress(p);
+      holdRaf = requestAnimationFrame(step);
+    };
+    holdRaf = requestAnimationFrame(step);
+  };
+
+  themeHoldBtn.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.preventDefault();
+    startHold();
+  });
+  themeHoldBtn.addEventListener("pointerup", () => cancelHold(true));
+  themeHoldBtn.addEventListener("pointerleave", () => cancelHold(false));
+  themeHoldBtn.addEventListener("pointercancel", () => cancelHold(false));
+  themeHoldBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+  themeHoldBtn.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === " ") && !e.repeat) {
+      e.preventDefault();
+      startHold();
+    }
+  });
+  themeHoldBtn.addEventListener("keyup", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      cancelHold(true);
+    }
+  });
+}
 
 // Boot core non-WebGL subsystems immediately (keeps initial JS bundle lean!)
 initTargetCursor();
@@ -70,6 +185,7 @@ async function ensureWebGLEngine(): Promise<WebGLEngine> {
   if (!engineLoading) {
     engineLoading = import("./webgl/WebGLEngine").then(({ WebGLEngine: EngineCtor }) => {
       engine = new EngineCtor(canvas);
+      engine.setTheme(currentTheme);
       engine.setStage(desiredStage);
       return engine;
     });
@@ -521,8 +637,10 @@ function updateScrollState(): void {
       overDarkBottom = true;
     }
   }
-  document.body.classList.toggle("theme-dark", overDarkHeader);
-  verticalSoundBtn.classList.toggle("is-on-dark", overDarkBottom);
+  const isFullDarkTheme = currentTheme === "obsidian" || currentTheme === "blueprint";
+  document.body.classList.toggle("theme-dark", isFullDarkTheme || overDarkHeader);
+  document.body.classList.toggle("is-scrolled", scrollY > 44);
+  verticalSoundBtn.classList.toggle("is-on-dark", isFullDarkTheme || overDarkBottom);
 }
 
 let sectionNavObserver: IntersectionObserver | null = null;

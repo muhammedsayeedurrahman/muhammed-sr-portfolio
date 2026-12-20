@@ -479,14 +479,6 @@ export function renderHomePage(): string {
 
       <!-- REEL / SIGNAL SECTION WITH SCROLL-LIT TEXT & 3D-SHADED RIBBON -->
       <section id="home-reel" class="section">
-        <div class="crosshair-rail" style="margin-bottom: 36px;">
-          <span class="crosshair-plus"></span>
-          <span class="crosshair-plus"></span>
-          <span>scroll to explore</span>
-          <span class="crosshair-plus"></span>
-          <span class="crosshair-plus"></span>
-        </div>
-
         <div class="reel-header-grid">
           <h2 id="home-reel-title" data-reveal>
             <div>${escapeHtml(profile.reelTitleLine1)}</div>
@@ -650,15 +642,20 @@ export function renderHomePage(): string {
                   </defs>
                   <text>
                     <textPath href="#auditCirclePath" startOffset="0%">
-                      • PRESS TO AUDIT • HONEST CAVEATS • PRESS TO AUDIT •
+                      • SELF AUDIT • VERIFIED CAVEATS • SELF AUDIT •
                     </textPath>
                   </text>
                 </svg>
-                <span class="audit-press-core" aria-hidden="true">✦</span>
+                <span class="audit-press-core" aria-hidden="true">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                    <path d="M12 3L4 6.5V11.8C4 16.6 7.4 20.9 12 22C16.6 20.9 20 16.6 20 11.8V6.5L12 3Z" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round"/>
+                    <path d="M8.8 12.2L11 14.4L15.4 9.8" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"/>
+                  </svg>
+                </span>
               </button>
               <div class="audit-press-caption">
                 <strong>Self-Audit Ledger</strong>
-                <span>Press or hold to inspect the leakage catches and evaluation caveats behind the metrics.</span>
+                <span>Click or hold to inspect the leakage catches and evaluation caveats behind the metrics.</span>
               </div>
             </div>
           </div>
@@ -683,20 +680,12 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- INTERACTIVE 3D CROSSES WEBGL2 SHOWCASE -->
+      <!-- INTERACTIVE 3D SCULPTURE WEBGL2 SHOWCASE -->
       <section id="home-goal-3d" class="section">
-        <div id="home-goal-3d-viewport" data-dark-section="true" data-cursor-label="CLICK TO SCATTER">
+        <div id="home-goal-3d-viewport" data-dark-section="true" data-cursor-label="SCATTER">
           <div class="goal-3d-hud">
-            <span class="goal-3d-badge">INTERACTIVE WEBGL2 · SCREENPAINT + PHYSICS</span>
-            <span class="goal-3d-hint">MOVE CURSOR TO REPEL · CLICK TO SCATTER &amp; SHIFT PALETTE</span>
+            <span class="goal-3d-caption">Drag or tap to scatter</span>
           </div>
-        </div>
-        <div class="crosshair-rail" style="margin-top: 16px;">
-          <span class="crosshair-plus"></span>
-          <span class="crosshair-plus"></span>
-          <span>interactive physics &amp; fluid distortion</span>
-          <span class="crosshair-plus"></span>
-          <span class="crosshair-plus"></span>
         </div>
       </section>
 

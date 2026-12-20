@@ -123,11 +123,12 @@ const DISTORTION_FRAG = /* glsl */ `
     }
     color /= 9.0;
 
-    // Iridescent cyan / electric-blue / violet chromatic wake in linear light
+    // Refined liquid-glass cobalt / ice-cyan refractive wake (restrained, real optical sheen)
     float mag = max(abs(vel.x), abs(vel.y));
-    vec3 chroma = 0.5 + 0.5 * sin(vec3(vel.x * 16.0 + vel.y * 16.0 + weight * 6.0) + vec3(0.0, 2.094, 4.188) * u_rgbShift);
-    vec3 wakeTint = mix(vec3(0.08, 0.25, 1.0), chroma, 0.65);
-    color.rgb += wakeTint * smoothstep(0.03, 0.7, weight) * u_shade * (0.18 + mag * 1.1);
+    vec3 cobalt = vec3(0.09, 0.24, 0.96);
+    vec3 iceCyan = vec3(0.06, 0.72, 0.94);
+    vec3 wakeTint = mix(cobalt, iceCyan, smoothstep(0.05, 0.55, mag + weight * 0.45));
+    color.rgb += wakeTint * smoothstep(0.04, 0.78, weight) * u_shade * (0.11 + mag * 0.55);
 
     gl_FragColor = vec4(color.rgb, 1.0);
     #include <tonemapping_fragment>
@@ -191,10 +192,10 @@ export class ScreenPaintPass {
         u_drawFrom: { value: this.fromDraw },
         u_drawTo: { value: this.toDraw },
         u_vel: { value: this.vel },
-        u_pushStrength: { value: 9.0 },
-        u_curlScale: { value: 0.04 },
-        u_curlStrength: { value: 2.2 },
-        u_dissipations: { value: new THREE.Vector3(0.965, 0.965, 0.88) },
+        u_pushStrength: { value: 7.5 },
+        u_curlScale: { value: 0.032 },
+        u_curlStrength: { value: 1.65 },
+        u_dissipations: { value: new THREE.Vector3(0.972, 0.97, 0.90) },
       },
     });
 
@@ -208,9 +209,9 @@ export class ScreenPaintPass {
         u_sceneTexture: { value: this.sceneRT.texture },
         u_paintTexture: { value: this.currRT.texture },
         u_paintTexelSize: { value: new THREE.Vector2(1 / pw, 1 / ph) },
-        u_amount: { value: 32.0 },
-        u_rgbShift: { value: 1.15 },
-        u_shade: { value: 1.35 },
+        u_amount: { value: 20.0 },
+        u_rgbShift: { value: 0.85 },
+        u_shade: { value: 0.92 },
       },
     });
 

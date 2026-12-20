@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { HomeBalloonsScene } from "./HomeBalloonsScene";
+import { HomeBalloonsScene, type SiteThemeMode } from "./HomeBalloonsScene";
 import { AboutParticlesScene } from "./AboutParticlesScene";
 import { ScreenPaintPass } from "./ScreenPaintPass";
 
@@ -36,6 +36,7 @@ export class WebGLEngine {
     this.renderer.setSize(w, h, false);
 
     this.heroScene = new HomeBalloonsScene();
+    this.heroScene.initEnvironment(this.renderer);
     this.aboutScene = new AboutParticlesScene();
     this.screenPaint = new ScreenPaintPass(w, h);
     this.screenPaint.clear(this.renderer);
@@ -43,6 +44,8 @@ export class WebGLEngine {
     this.resize();
     window.addEventListener("resize", this.resize);
     window.addEventListener("pointermove", this.onPointerMove, { passive: true });
+    window.addEventListener("pointerdown", this.onPointerMove, { passive: true });
+    window.addEventListener("touchmove", this.onTouchMove, { passive: true });
     document.addEventListener("visibilitychange", this.onVisibilityChange);
   }
 
@@ -74,6 +77,13 @@ export class WebGLEngine {
     this.heroScene.setScrollVelocity(v);
   }
 
+  public setTheme(theme: SiteThemeMode): void {
+    this.heroScene.setTheme(theme);
+    if (this.reduceMotion && this.activeStage === "hero") {
+      this.renderFrame(1 / 60);
+    }
+  }
+
   private onVisibilityChange = (): void => {
     if (document.hidden) {
       this.stopLoop();
@@ -88,9 +98,21 @@ export class WebGLEngine {
     const h = window.innerHeight;
     const ndcX = (e.clientX / w) * 2 - 1;
     const ndcY = -(e.clientY / h) * 2 + 1;
-    this.heroScene.setMouse(ndcX, ndcY);
+    this.heroScene.setMouse(ndcX, ndcY, true);
     this.aboutScene.setMouse(ndcX, ndcY);
     this.screenPaint.setPointer(e.clientX, e.clientY, w, h);
+  };
+
+  private onTouchMove = (e: TouchEvent): void => {
+    if (this.activeStage === "none" || e.touches.length === 0) return;
+    const touch = e.touches[0];
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const ndcX = (touch.clientX / w) * 2 - 1;
+    const ndcY = -(touch.clientY / h) * 2 + 1;
+    this.heroScene.setMouse(ndcX, ndcY, true);
+    this.aboutScene.setMouse(ndcX, ndcY);
+    this.screenPaint.setPointer(touch.clientX, touch.clientY, w, h);
   };
 
   private resize = (): void => {
@@ -152,7 +174,10 @@ export class WebGLEngine {
     this.stopLoop();
     window.removeEventListener("resize", this.resize);
     window.removeEventListener("pointermove", this.onPointerMove);
+    window.removeEventListener("pointerdown", this.onPointerMove);
+    window.removeEventListener("touchmove", this.onTouchMove);
     document.removeEventListener("visibilitychange", this.onVisibilityChange);
+    this.heroScene.dispose();
     this.screenPaint.dispose();
     this.renderer.dispose();
   }

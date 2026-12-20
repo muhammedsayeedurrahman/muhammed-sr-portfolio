@@ -1,9 +1,9 @@
 /**
- * TargetCursor — Spring-physics snapping 4-corner reticle cursor
- * Matches the exact visual behavior of the reference site:
- * - mix-blend-mode: difference (cyan on dark surfaces, red/inverted on #f0f1fa)
- * - Smooth spin when idle, snaps to interactive targets & matches border-radius
- * - Color-mixes from #00f0ff to #c1ff00 on lock
+ * TargetCursor — Critically-damped, cinema-smooth snapping reticle cursor
+ * - Critically damped springs (zeta = 1.0) for zero wobble or overshoot
+ * - Hugs compact controls (pills, nav links, buttons); glides as a calm 46px
+ *   lens over large cards/viewports instead of violently expanding across the screen
+ * - Smoothly adapts luminance across light editorial, obsidian dark, and blueprint themes
  */
 
 interface SpringState {
@@ -41,19 +41,19 @@ export function initTargetCursor(): TargetCursorHandle | null {
   const settings = {
     targetSelector:
       'a, button, [role="button"], input, textarea, .project-item, .wipe-row, .cursor-target',
-    // Subtle, cohesive tonal palettes for light (#f0f1fa) and dark (#040a13) surfaces
-    lightIdleRgb: [92, 108, 148] as const,
-    lightHoverRgb: [38, 68, 235] as const,
-    darkIdleRgb: [190, 206, 238] as const,
-    darkHoverRgb: [132, 192, 255] as const,
-    spinDuration: 2.8,
-    hoverDuration: 0.24,
+    lightIdleRgb: [86, 102, 138] as const,
+    lightHoverRgb: [26, 47, 251] as const,
+    darkIdleRgb: [194, 210, 238] as const,
+    darkHoverRgb: [152, 206, 255] as const,
+    spinDuration: 10.5,
+    hoverDuration: 0.22,
     parallaxOn: true,
     hideDefaultCursor: true,
-    size: 32,
-    cornerSize: 9,
+    size: 28,
+    largeLensSize: 44,
+    cornerSize: 8.5,
     thickness: 1.5,
-    padding: 7,
+    padding: 5,
     matchRadius: true,
     dotSize: 4.5,
     showLabel: true,
@@ -89,6 +89,8 @@ export function initTargetCursor(): TargetCursorHandle | null {
   document.body.appendChild(root);
 
   const pointer = { x: 0, y: 0, inside: false, seen: false, pressed: false };
+  let dotX = 0;
+  let dotY = 0;
   const centerX: SpringState = { x: 0, v: 0 };
   const centerY: SpringState = { x: 0, v: 0 };
   const halfW: SpringState = { x: 0, v: 0 };
@@ -107,12 +109,22 @@ export function initTargetCursor(): TargetCursorHandle | null {
   let last = 0;
   let lastLabel = "";
   let lastColor = "";
-  let colorBlend = 0; // smooth hover color interpolation (0 = idle, 1 = hovered)
-  let darkBlend = 1;  // smooth surface luminance adaptation (0 = light bg, 1 = dark bg)
+  let colorBlend = 0;
+  let darkBlend = 1;
 
   const isOverDarkSurface = (el: Element | null): boolean => {
-    if (document.body.classList.contains("menu-open")) return true;
-    if (el?.closest('[data-dark-section="true"], #reel-modal.is-open, .project-item-main, .audit-note-card, .audit-press-btn, #active-deployments-hud, #header-menu-github-card, #scroll-nav-section, #header-right-talk-btn, #footer-bottom-up')) {
+    if (
+      document.body.classList.contains("menu-open") ||
+      document.body.classList.contains("site-theme-obsidian") ||
+      document.body.classList.contains("site-theme-blueprint")
+    ) {
+      return true;
+    }
+    if (
+      el?.closest(
+        '[data-dark-section="true"], #reel-modal.is-open, .project-item-main, .audit-note-card, .audit-press-btn, #theme-hold-btn, #active-deployments-hud, #header-menu-github-card, #scroll-nav-section, #header-right-talk-btn, #footer-bottom-up'
+      )
+    ) {
       return true;
     }
     if (document.body.classList.contains("is-project-detail")) {
@@ -131,8 +143,7 @@ export function initTargetCursor(): TargetCursorHandle | null {
   };
 
   const findTarget = (x: number, y: number, element?: EventTarget | null): Element | null => {
-    const node =
-      element instanceof Element ? element : document.elementFromPoint(x, y);
+    const node = element instanceof Element ? element : document.elementFromPoint(x, y);
     return node?.closest?.(settings.targetSelector) ?? null;
   };
 
@@ -148,34 +159,33 @@ export function initTargetCursor(): TargetCursorHandle | null {
 
   const frame = (now: number) => {
     raf = 0;
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+    const dt = last ? Math.min(0.04, (now - last) / 1000) : 1 / 60;
     last = now;
 
     if (target && !target.isConnected) lockOn(null);
     const rect = target ? target.getBoundingClientRect() : null;
-    const locked = !!rect && pointer.inside;
-    const snapW = 5.0 / settings.hoverDuration;
+    const isInteractive = !!rect && pointer.inside;
+    const isCompactBox = isInteractive && rect !== null && rect.width <= 270 && rect.height <= 96;
+
+    // Critically damped springs (zeta = 1.0) — completely smooth with zero jitter or overshoot
+    const snapW = 18.0;
     const snapK = snapW * snapW;
-    const snapC = 2 * 0.56 * snapW;
+    const snapC = 2.0 * snapW;
 
-    stepSpring(presence, pointer.inside ? 1 : 0, 280, 32, dt);
-    stepSpring(lock, locked ? 1 : 0, snapK, 2 * snapW, dt);
-    stepSpring(press, pointer.pressed && settings.clickEffect ? 1 : 0, 950, 38, dt);
-
-    // Velocity-reactive idle bracket expansion for tactile momentum feel
-    const velMag = Math.hypot(centerX.v, centerY.v);
-    const speedBloom = locked ? 0 : Math.min(12, velMag * 0.006);
+    stepSpring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
+    stepSpring(lock, isInteractive ? 1 : 0, snapK, snapC, dt);
+    stepSpring(press, pointer.pressed && settings.clickEffect ? 1 : 0, 720, 54, dt);
 
     let goalX = pointer.x;
     let goalY = pointer.y;
-    let goalW = settings.size / 2 + speedBloom;
-    let goalH = settings.size / 2 + speedBloom;
-    let goalR = Math.min(2, settings.cornerSize / 4);
+    let goalW = settings.size / 2;
+    let goalH = settings.size / 2;
+    let goalR = 3;
 
-    if (locked && rect) {
+    if (isCompactBox && rect) {
       const cx = rect.left + rect.width / 2;
       const cy = rect.top + rect.height / 2;
-      const lean = settings.parallaxOn ? 0.08 : 0;
+      const lean = settings.parallaxOn ? 0.06 : 0;
       goalX = cx + (pointer.x - cx) * lean;
       goalY = cy + (pointer.y - cy) * lean;
       const odd = Math.abs(quarter) % 2 === 1;
@@ -185,39 +195,55 @@ export function initTargetCursor(): TargetCursorHandle | null {
       goalH = odd ? w : h;
       goalR = settings.matchRadius
         ? Math.min(targetRadius + Math.max(0, settings.padding), settings.cornerSize)
-        : 0;
+        : 2;
+    } else if (isInteractive) {
+      // Calm floating lens over large cards / sections (no jarring screen-wide explosion)
+      goalX = pointer.x;
+      goalY = pointer.y;
+      goalW = settings.largeLensSize / 2;
+      goalH = settings.largeLensSize / 2;
+      goalR = settings.cornerSize;
     }
 
     if (!pointer.inside && presence.x < 0.01) pointer.seen = false;
     if (!pointer.seen) {
       centerX.x = goalX;
       centerY.x = goalY;
+      dotX = pointer.x;
+      dotY = pointer.y;
       halfW.x = goalW;
       halfH.x = goalH;
       pointer.seen = pointer.inside;
     }
 
-    const follow = locked ? snapK : 960;
-    const followC = locked ? snapC : 2 * 0.78 * Math.sqrt(960);
-    stepSpring(centerX, goalX, follow, followC, dt);
-    stepSpring(centerY, goalY, follow, followC, dt);
+    // Critically damped position follow (smooth & immediate)
+    const followW = isCompactBox ? 18.0 : 24.0;
+    const followK = followW * followW;
+    const followC = 2.0 * followW;
+    stepSpring(centerX, goalX, followK, followC, dt);
+    stepSpring(centerY, goalY, followK, followC, dt);
     stepSpring(halfW, goalW, snapK, snapC, dt);
     stepSpring(halfH, goalH, snapK, snapC, dt);
-    stepSpring(radius, goalR, snapK, 2 * snapW, dt);
+    stepSpring(radius, goalR, snapK, snapC, dt);
 
-    if (locked) {
+    // Smooth silky dot glide
+    const dotEase = 1 - Math.exp(-dt * 30);
+    dotX += (pointer.x - dotX) * dotEase;
+    dotY += (pointer.y - dotY) * dotEase;
+
+    if (isInteractive) {
       stepSpring(turn, quarter * QUARTER, snapK, snapC, dt);
     } else {
       const speed =
         settings.spinDuration > 0 && !reduceMotion
           ? (Math.PI * 2) / settings.spinDuration
           : 0;
-      spinSpeed += (speed - spinSpeed) * (1 - Math.exp(-dt * 3));
+      spinSpeed += (speed - spinSpeed) * (1 - Math.exp(-dt * 2.5));
       turn.v = spinSpeed;
       turn.x += spinSpeed * dt;
     }
 
-    const squeeze = 1 - press.x * 0.14;
+    const squeeze = 1 - press.x * 0.12;
     const cos = Math.cos(turn.x);
     const sin = Math.sin(turn.x);
     const w = Math.max(0, halfW.x) * squeeze;
@@ -248,8 +274,8 @@ export function initTargetCursor(): TargetCursorHandle | null {
       corner.style.borderTopLeftRadius = `${r.toFixed(2)}px`;
     });
 
-    const dotScale = 1 - press.x * 0.35;
-    dot.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(3)})`;
+    const dotScale = 1 - press.x * 0.3;
+    dot.style.transform = `translate3d(${dotX.toFixed(2)}px, ${dotY.toFixed(2)}px, 0) translate(-50%, -50%) scale(${dotScale.toFixed(3)})`;
     dot.style.width = `${settings.dotSize}px`;
     dot.style.height = `${settings.dotSize}px`;
 
@@ -264,11 +290,11 @@ export function initTargetCursor(): TargetCursorHandle | null {
     ).toFixed(2)}px)`;
     label.style.opacity = shown.toFixed(3);
 
-    // Smoothly interpolate hover tint & dark/light surface luminance (gentle ~350ms feel)
+    // Smooth surface-aware tint interpolation
     const underNode = document.elementFromPoint(pointer.x, pointer.y);
     const targetDark = isOverDarkSurface(underNode) ? 1 : 0;
-    const colorEase = 1 - Math.exp(-dt * 6.5);
-    colorBlend += ((locked ? 1 : 0) - colorBlend) * colorEase;
+    const colorEase = 1 - Math.exp(-dt * 7.5);
+    colorBlend += ((isInteractive ? 1 : 0) - colorBlend) * colorEase;
     darkBlend += (targetDark - darkBlend) * colorEase;
 
     const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -283,7 +309,7 @@ export function initTargetCursor(): TargetCursorHandle | null {
     const rCh = Math.round(lerp(lr, dr, darkBlend));
     const gCh = Math.round(lerp(lg, dg, darkBlend));
     const bCh = Math.round(lerp(lb, db, darkBlend));
-    const alpha = lerp(0.68, 0.92, colorBlend);
+    const alpha = lerp(0.64, 0.9, colorBlend);
 
     const color = `rgba(${rCh}, ${gCh}, ${bCh}, ${alpha.toFixed(2)})`;
     if (color !== lastColor) {
@@ -294,7 +320,7 @@ export function initTargetCursor(): TargetCursorHandle | null {
     root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
 
     const colorSettling =
-      Math.abs((locked ? 1 : 0) - colorBlend) > 0.008 ||
+      Math.abs((isInteractive ? 1 : 0) - colorBlend) > 0.008 ||
       Math.abs(targetDark - darkBlend) > 0.008;
 
     const resting =
@@ -304,9 +330,10 @@ export function initTargetCursor(): TargetCursorHandle | null {
       Math.abs(lock.x) < 0.002 &&
       Math.abs(press.x) < 0.002 &&
       !colorSettling;
-    const spinning = pointer.inside && !locked && spinSpeed > 0.0001;
+    const spinning = pointer.inside && !isInteractive && spinSpeed > 0.0001;
     const moving =
       colorSettling ||
+      Math.abs(pointer.x - dotX) + Math.abs(pointer.y - dotY) > 0.1 ||
       Math.abs(centerX.v) +
         Math.abs(centerY.v) +
         Math.abs(halfW.v) +
@@ -316,7 +343,7 @@ export function initTargetCursor(): TargetCursorHandle | null {
       Math.abs(goalX - centerX.x) + Math.abs(goalY - centerY.x) > 0.05 ||
       Math.abs(lock.v) + Math.abs(press.v) + Math.abs(presence.v) > 0.001;
 
-    if (!resting && (spinning || moving || locked)) {
+    if (!resting && (spinning || moving || isInteractive)) {
       raf = requestAnimationFrame(frame);
     } else {
       last = 0;

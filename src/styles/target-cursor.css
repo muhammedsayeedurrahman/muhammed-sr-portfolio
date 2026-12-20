@@ -11,7 +11,7 @@
   left: 0;
   box-sizing: border-box;
   border-style: solid;
-  border-color: var(--target-cursor-color, rgba(95, 118, 178, 0.78));
+  border-color: var(--target-cursor-color, rgba(86, 102, 138, 0.72));
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -21,7 +21,7 @@
   top: 0;
   left: 0;
   border-radius: 50%;
-  background: var(--target-cursor-color, rgba(95, 118, 178, 0.78));
+  background: var(--target-cursor-color, rgba(86, 102, 138, 0.72));
   will-change: transform;
 }
 
@@ -29,10 +29,10 @@
   position: absolute;
   top: 0;
   left: 0;
-  color: var(--target-cursor-label-color, #2b47d6);
-  font-family: "IBM Plex Mono", monospace;
-  font-size: 10px;
-  font-weight: 500;
+  color: var(--target-cursor-label-color, #1a2ffb);
+  font-family: "Space Grotesk", "Plus Jakarta Sans", sans-serif;
+  font-size: 11px;
+  font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1;

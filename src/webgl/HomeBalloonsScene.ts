@@ -1,131 +1,197 @@
 import * as THREE from "three";
 
-const PALETTE = ["#1a2ffb", "#c1ff00", "#ff4c41", "#8832f7", "#ffc000"];
-const GRAVITY_FACTOR = 38;
+export type SiteThemeMode = "editorial" | "obsidian" | "blueprint";
 
-interface BalloonBody {
+const THEME_ACCENTS = [
+  { main: "#1a2ffb", collar: "#00f0ff", rim: "#00f0ff" },
+  { main: "#0f62fe", collar: "#c1ff00", rim: "#38bdf8" },
+  { main: "#2541ff", collar: "#93c5fd", rim: "#60a5fa" },
+  { main: "#0891b2", collar: "#c1ff00", rim: "#00f0ff" },
+];
+
+interface SculptBody {
   group: THREE.Group;
   position: THREE.Vector3;
   velocity: THREE.Vector3;
   quaternion: THREE.Quaternion;
+  angularVel: THREE.Vector3;
   radius: number;
   mass: number;
-  isColored: boolean;
-  material: THREE.MeshPhysicalMaterial;
+  phase: number;
+  orbitRadius: number;
+  orbitSpeed: number;
+  isAccent: boolean;
+  bodyMat: THREE.MeshPhysicalMaterial;
+  collarMat: THREE.MeshStandardMaterial;
 }
 
 /**
- * Upgraded HomeBalloonsScene:
- * - Studio radial lighting & satin graphite / electric blue / crisp white 3D crosses
- * - Strong pointer-swat repulsion + tangential swipe velocity transfer
- * - Scroll-velocity wave impulse & camera parallax matching Lusion/Zenku's tactile flow
+ * Photorealistic PBR HomeBalloonsScene:
+ * - Procedural Studio HDR Environment Map via PMREMGenerator (softbox speculars & Fresnel sheen)
+ * - Precision sculpted beveled cross-hubs with machined metallic collar rings
+ * - Weightless harmonic orbital flow (never clumped or stuck) with silky viscous damping
+ * - Adaptive portrait/mobile camera framing + full touch-drag & pointer-swipe physics
+ * - Theme-synced studio atmosphere (editorial / obsidian / blueprint)
  */
 export class HomeBalloonsScene {
   public readonly scene = new THREE.Scene();
   public readonly camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
-  private bodies: BalloonBody[] = [];
-  private colorIndex = 0;
+
+  private bodies: SculptBody[] = [];
+  private paletteIndex = 0;
+  private envRT: THREE.WebGLRenderTarget | null = null;
+  private rimLight: THREE.PointLight;
+  private fillLight: THREE.DirectionalLight;
+  private fog: THREE.FogExp2;
 
   private mouseNdc = new THREE.Vector2(0, 0);
   private smoothMouse = new THREE.Vector2(0, 0);
   private mouseWorld = new THREE.Vector3(0, 0, 0);
   private prevMouseWorld = new THREE.Vector3(0, 0, 0);
+  private pointerActive = false;
   private scrollVelocity = 0;
+  private elapsed = 0;
+  private aspect = 1.6;
+  private isCompactViewport = false;
 
   private tmpV0 = new THREE.Vector3();
   private tmpV1 = new THREE.Vector3();
   private tmpNormal = new THREE.Vector3();
   private tmpQuat = new THREE.Quaternion();
-  private swirlAxis = new THREE.Vector3(1, 1, 1).normalize();
 
   constructor() {
-    this.scene.background = new THREE.Color("#0e111b");
-    this.camera.position.set(0, 0, 17.5);
+    const bgHex = "#070c17";
+    this.scene.background = new THREE.Color(bgHex);
+    this.fog = new THREE.FogExp2(bgHex, 0.022);
+    this.scene.fog = this.fog;
+    this.camera.position.set(0, 0, 16.5);
 
-    // Rich multi-angle studio lighting so dark graphite crosses pop with silhouette & sheen
-    this.scene.add(new THREE.AmbientLight("#d6e0ff", 0.72));
+    // Three-point architectural studio lighting + cool rim highlights
+    this.scene.add(new THREE.HemisphereLight("#dbe8ff", "#0a1224", 0.95));
 
-    const keyLight = new THREE.DirectionalLight("#ffffff", 2.8);
-    keyLight.position.set(10, 12, 10);
+    const keyLight = new THREE.DirectionalLight("#ffffff", 2.9);
+    keyLight.position.set(9, 13, 11);
     this.scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight("#5c80ff", 1.65);
-    fillLight.position.set(-12, -5, 7);
-    this.scene.add(fillLight);
+    this.fillLight = new THREE.DirectionalLight("#4f79ff", 1.75);
+    this.fillLight.position.set(-11, -6, 8);
+    this.scene.add(this.fillLight);
 
-    const rimCyan = new THREE.PointLight("#00f0ff", 28, 42);
-    rimCyan.position.set(-6, 9, -6);
-    this.scene.add(rimCyan);
+    this.rimLight = new THREE.PointLight("#00f0ff", 34, 48, 1.5);
+    this.rimLight.position.set(-5, 8, -7);
+    this.scene.add(this.rimLight);
 
-    const rimBottom = new THREE.PointLight("#1a2ffb", 22, 36);
-    rimBottom.position.set(6, -8, 6);
-    this.scene.add(rimBottom);
+    const underBounce = new THREE.PointLight("#1a2ffb", 24, 40, 1.6);
+    underBounce.position.set(6, -9, 5);
+    this.scene.add(underBounce);
 
-    // Shared rounded-cross geometry (3 orthogonal capsules)
-    const armGeo = new THREE.CapsuleGeometry(0.32, 1.12, 10, 20);
+    // Precision high-segment sculpted geometry
+    const armGeo = new THREE.CapsuleGeometry(0.27, 1.06, 16, 28);
     const armY = armGeo.clone();
     const armX = armGeo.clone().rotateZ(Math.PI / 2);
     const armZ = armGeo.clone().rotateX(Math.PI / 2);
 
+    const hubGeo = new THREE.SphereGeometry(0.41, 28, 28);
+    const ringGeo = new THREE.TorusGeometry(0.285, 0.032, 14, 36);
+    const ringX = ringGeo.clone().rotateY(Math.PI / 2);
+    const ringY = ringGeo.clone().rotateX(Math.PI / 2);
+    const ringZ = ringGeo.clone();
+
     const configs = [
-      // Electric accent crosses
-      ...Array.from({ length: 5 }, (_, i) => ({
-        color: PALETTE[0],
-        roughness: i % 2 === 0 ? 0.18 : 0.56,
-        metalness: i % 2 === 0 ? 0.18 : 0.08,
-        clearcoat: i % 2 === 0 ? 1.0 : 0.28,
-        isColored: true,
-        radius: 1.02 + (i % 2) * 0.12,
-      })),
-      // Satin graphite crosses (clearly visible against #0e111b studio dark)
-      ...Array.from({ length: 6 }, (_, i) => ({
-        color: i < 3 ? "#2b3042" : "#3a4056",
-        roughness: i < 4 ? 0.52 : 0.16,
-        metalness: 0.24,
-        clearcoat: i < 4 ? 0.25 : 0.95,
-        isColored: false,
-        radius: 0.96 + (i % 3) * 0.08,
-      })),
-      // Crisp studio white crosses
-      ...Array.from({ length: 5 }, (_, i) => ({
-        color: "#eceef7",
-        roughness: i < 3 ? 0.55 : 0.15,
-        metalness: 0.06,
-        clearcoat: i < 3 ? 0.2 : 0.85,
-        isColored: false,
+      // Liquid Cobalt Enamel (4 hero accents)
+      ...Array.from({ length: 4 }, (_, i) => ({
+        color: THEME_ACCENTS[0].main,
+        collar: i % 2 === 0 ? "#00f0ff" : "#c1ff00",
+        roughness: i % 2 === 0 ? 0.1 : 0.2,
+        metalness: i % 2 === 0 ? 0.35 : 0.52,
+        clearcoat: 1.0,
+        isAccent: true,
         radius: 0.96 + (i % 2) * 0.14,
+      })),
+      // Anodized Obsidian Titanium (5 dark machined metal bodies)
+      ...Array.from({ length: 5 }, (_, i) => ({
+        color: i % 2 === 0 ? "#182236" : "#24314a",
+        collar: i % 2 === 0 ? "#60a5fa" : "#94a3b8",
+        roughness: i < 3 ? 0.2 : 0.34,
+        metalness: 0.88,
+        clearcoat: 0.92,
+        isAccent: false,
+        radius: 0.92 + (i % 3) * 0.1,
+      })),
+      // Brushed Aerospace Ceramic Pearl (4 crisp silver-white bodies)
+      ...Array.from({ length: 4 }, (_, i) => ({
+        color: i % 2 === 0 ? "#dce5f5" : "#eef3fc",
+        collar: "#1a2ffb",
+        roughness: i % 2 === 0 ? 0.18 : 0.28,
+        metalness: 0.42,
+        clearcoat: 0.95,
+        isAccent: false,
+        radius: 0.88 + (i % 2) * 0.14,
       })),
     ];
 
-    let seed = 42;
+    let seed = 1337;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
 
-    configs.forEach((cfg) => {
-      const mat = new THREE.MeshPhysicalMaterial({
+    configs.forEach((cfg, idx) => {
+      const bodyMat = new THREE.MeshPhysicalMaterial({
         color: new THREE.Color(cfg.color),
         roughness: cfg.roughness,
         metalness: cfg.metalness,
         clearcoat: cfg.clearcoat,
-        clearcoatRoughness: cfg.roughness * 0.5,
+        clearcoatRoughness: Math.max(0.05, cfg.roughness * 0.45),
+        reflectivity: 1.0,
+        envMapIntensity: 1.6,
+      });
+
+      const collarMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(cfg.collar),
+        metalness: 0.75,
+        roughness: 0.2,
+        emissive: new THREE.Color(cfg.collar),
+        emissiveIntensity: cfg.isAccent ? 0.32 : 0.12,
+        envMapIntensity: 1.4,
       });
 
       const group = new THREE.Group();
-      group.add(new THREE.Mesh(armX, mat));
-      group.add(new THREE.Mesh(armY, mat));
-      group.add(new THREE.Mesh(armZ, mat));
+      group.add(new THREE.Mesh(armX, bodyMat));
+      group.add(new THREE.Mesh(armY, bodyMat));
+      group.add(new THREE.Mesh(armZ, bodyMat));
+      group.add(new THREE.Mesh(hubGeo, bodyMat));
+
+      // Machined collar accents at the junctions for unmistakable real 3D silhouette depth
+      const cX1 = new THREE.Mesh(ringX, collarMat);
+      cX1.position.x = 0.42;
+      const cX2 = new THREE.Mesh(ringX, collarMat);
+      cX2.position.x = -0.42;
+      const cY1 = new THREE.Mesh(ringY, collarMat);
+      cY1.position.y = 0.42;
+      const cZ1 = new THREE.Mesh(ringZ, collarMat);
+      cZ1.position.z = 0.42;
+      group.add(cX1, cX2, cY1, cZ1);
+
       group.scale.setScalar(cfg.radius);
 
+      // Well-distributed initial orbital constellation (never clumped)
+      const phi = Math.acos(1 - (2 * (idx + 0.5)) / configs.length);
+      const theta = Math.PI * (1 + Math.sqrt(5)) * idx;
+      const r0 = 2.6 + rand() * 1.9;
       const pos = new THREE.Vector3(
-        (rand() - 0.5) * 9,
-        (rand() - 0.5) * 7,
-        (rand() - 0.5) * 5
+        r0 * Math.sin(phi) * Math.cos(theta) * 1.25,
+        r0 * Math.cos(phi) * 0.92,
+        r0 * Math.sin(phi) * Math.sin(theta) * 0.85
       );
-      const vel = pos.clone().multiplyScalar(-1.4);
+
       const quat = new THREE.Quaternion().setFromEuler(
         new THREE.Euler(rand() * Math.PI, rand() * Math.PI, rand() * Math.PI)
+      );
+      const angularVel = new THREE.Vector3(
+        (rand() - 0.5) * 0.55,
+        (rand() - 0.5) * 0.55,
+        (rand() - 0.5) * 0.45
       );
 
       group.position.copy(pos);
@@ -135,18 +201,81 @@ export class HomeBalloonsScene {
       this.bodies.push({
         group,
         position: pos,
-        velocity: vel,
+        velocity: new THREE.Vector3((rand() - 0.5) * 0.8, (rand() - 0.5) * 0.8, 0),
         quaternion: quat,
-        radius: cfg.radius * 1.06,
-        mass: cfg.radius * cfg.radius * cfg.radius * 4.18,
-        isColored: cfg.isColored,
-        material: mat,
+        angularVel,
+        radius: cfg.radius * 1.12,
+        mass: cfg.radius * cfg.radius * cfg.radius * 3.8,
+        phase: rand() * Math.PI * 2,
+        orbitRadius: 1.85 + rand() * 1.75,
+        orbitSpeed: (0.28 + rand() * 0.24) * (idx % 2 === 0 ? 1 : -1),
+        isAccent: cfg.isAccent,
+        bodyMat,
+        collarMat,
       });
     });
   }
 
-  public setMouse(ndcX: number, ndcY: number): void {
+  /**
+   * Builds a lightweight procedural studio HDR softbox environment map via PMREMGenerator
+   * so metallic and clearcoat PBR materials show authentic curved reflections.
+   */
+  public initEnvironment(renderer: THREE.WebGLRenderer): void {
+    if (this.envRT) return;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    pmrem.compileEquirectangularShader();
+
+    const envScene = new THREE.Scene();
+    envScene.background = new THREE.Color("#060a14");
+
+    const makeLightPanel = (
+      w: number,
+      h: number,
+      color: string,
+      intensity: number,
+      pos: [number, number, number],
+      lookAt: [number, number, number] = [0, 0, 0]
+    ) => {
+      const mesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshBasicMaterial({
+          color: new THREE.Color(color).multiplyScalar(intensity),
+          side: THREE.DoubleSide,
+        })
+      );
+      mesh.position.set(...pos);
+      mesh.lookAt(...lookAt);
+      envScene.add(mesh);
+    };
+
+    // Overhead cool-white studio softbox
+    makeLightPanel(18, 9, "#ffffff", 3.4, [0, 12, 2]);
+    // Left electric-cobalt architectural light strip
+    makeLightPanel(14, 6, "#2c4dff", 4.0, [-13, 3, 5]);
+    // Right crisp cyan specular edge strip
+    makeLightPanel(10, 4, "#00f0ff", 2.8, [13, 5, -3]);
+    // Soft neutral fill card from lower front
+    makeLightPanel(16, 6, "#9fb8e8", 1.5, [2, -11, 9]);
+    // Rear rim strip for clean silhouette separation
+    makeLightPanel(16, 5, "#c7dcff", 2.4, [0, 4, -14]);
+
+    this.envRT = pmrem.fromScene(envScene, 0.04);
+    this.scene.environment = this.envRT.texture;
+    pmrem.dispose();
+  }
+
+  public setTheme(theme: SiteThemeMode): void {
+    const bgHex =
+      theme === "blueprint" ? "#07142b" : theme === "obsidian" ? "#050912" : "#070c17";
+    (this.scene.background as THREE.Color).set(bgHex);
+    this.fog.color.set(bgHex);
+    this.rimLight.color.set(theme === "blueprint" ? "#00f0ff" : theme === "obsidian" ? "#c1ff00" : "#00f0ff");
+    this.fillLight.color.set(theme === "blueprint" ? "#3b82f6" : "#4f79ff");
+  }
+
+  public setMouse(ndcX: number, ndcY: number, active = true): void {
     this.mouseNdc.set(ndcX, ndcY);
+    this.pointerActive = active;
   }
 
   public setScrollVelocity(v: number): void {
@@ -154,40 +283,61 @@ export class HomeBalloonsScene {
   }
 
   public scatterAndCycleColor(): void {
-    this.colorIndex = (this.colorIndex + 1) % PALETTE.length;
-    const nextColor = new THREE.Color(PALETTE[this.colorIndex]);
+    this.paletteIndex = (this.paletteIndex + 1) % THEME_ACCENTS.length;
+    const preset = THEME_ACCENTS[this.paletteIndex];
+    const mainCol = new THREE.Color(preset.main);
+    const collarCol = new THREE.Color(preset.collar);
+    this.rimLight.color.set(preset.rim);
 
     for (const body of this.bodies) {
-      if (body.isColored) {
-        body.material.color.copy(nextColor);
+      if (body.isAccent) {
+        body.bodyMat.color.copy(mainCol);
+        body.collarMat.color.copy(collarCol);
+        body.collarMat.emissive.copy(collarCol);
       }
       const impulse = new THREE.Vector3(
         Math.random() - 0.5,
         Math.random() - 0.5,
-        Math.random() - 0.5
+        (Math.random() - 0.5) * 0.7
       )
         .normalize()
-        .multiplyScalar(18);
-      body.velocity.negate().add(impulse);
+        .multiplyScalar(11.5);
+      body.velocity.multiplyScalar(0.35).add(impulse);
+      body.angularVel.set(
+        (Math.random() - 0.5) * 2.4,
+        (Math.random() - 0.5) * 2.4,
+        (Math.random() - 0.5) * 2.0
+      );
     }
   }
 
   public resize(width: number, height: number): void {
-    this.camera.aspect = width / Math.max(1, height);
+    this.aspect = width / Math.max(1, height);
+    this.isCompactViewport = width <= 768;
+    this.camera.aspect = this.aspect;
+    // Slightly wider FOV on portrait/mobile so the sculptural cluster stays framed cleanly
+    this.camera.fov = this.aspect < 1 ? 34 : 28;
     this.camera.updateProjectionMatrix();
   }
 
   public update(dt: number): void {
     const step = Math.min(dt, 0.033);
+    this.elapsed += step;
 
-    // Subtle pointer & scroll camera parallax
-    this.smoothMouse.lerp(this.mouseNdc, Math.min(1, step * 5));
-    this.camera.position.x = this.smoothMouse.x * 0.9;
-    this.camera.position.y = this.smoothMouse.y * 0.55;
-    this.camera.position.z = 17.5 - Math.min(1.6, Math.abs(this.scrollVelocity) * 0.03);
+    // Adaptive camera distance: cleanly fits all sculptures on both 16:9 desktop and 9:19 mobile
+    const baseZ = this.aspect < 1 ? Math.min(27.0, 18.0 / Math.max(this.aspect, 0.58)) : 16.2;
+    const spreadScale = this.aspect < 1 ? 0.62 : 1.0;
+
+    // Gentle organic camera breathing + smooth pointer parallax
+    this.smoothMouse.lerp(this.mouseNdc, 1 - Math.exp(-step * 4.5));
+    const swayX = Math.sin(this.elapsed * 0.35) * 0.45;
+    const swayY = Math.cos(this.elapsed * 0.28) * 0.3;
+    this.camera.position.x = swayX + this.smoothMouse.x * (this.isCompactViewport ? 0.65 : 1.15);
+    this.camera.position.y = swayY + this.smoothMouse.y * (this.isCompactViewport ? 0.45 : 0.75);
+    this.camera.position.z = baseZ - Math.min(1.4, Math.abs(this.scrollVelocity) * 0.025);
     this.camera.lookAt(0, 0, 0);
 
-    // Project cursor onto z=0 plane
+    // Project pointer onto z=0 plane
     this.tmpV0.set(this.mouseNdc.x, this.mouseNdc.y, 0.5).unproject(this.camera);
     this.tmpV0.sub(this.camera.position).normalize();
     const t = -this.camera.position.z / (this.tmpV0.z || -1);
@@ -197,78 +347,89 @@ export class HomeBalloonsScene {
     const mouseDelta = this.tmpV1
       .copy(this.mouseWorld)
       .sub(this.prevMouseWorld)
-      .multiplyScalar(0.32 / Math.max(step, 0.008));
+      .multiplyScalar(0.28 / Math.max(step, 0.008));
+    if (mouseDelta.length() > 22) mouseDelta.setLength(22);
 
-    // Clamp swipe force for stability
-    if (mouseDelta.length() > 32) {
-      mouseDelta.setLength(32);
-    }
-
-    const scrollKickY = Math.max(-12, Math.min(12, this.scrollVelocity * 0.14));
+    const scrollKickY = Math.max(-8, Math.min(8, this.scrollVelocity * 0.1));
 
     for (let i = 0; i < this.bodies.length; i++) {
       const a = this.bodies[i];
-      // Central gravity toward origin + subtle scroll wave
-      const grav = this.tmpV0
-        .copy(a.position)
-        .negate()
-        .multiplyScalar(GRAVITY_FACTOR / a.mass);
-      grav.y += scrollKickY * (i % 2 === 0 ? 0.45 : -0.35);
-      a.velocity.addScaledVector(grav, step);
 
+      // Weightless harmonic orbital target so sculptures flow continuously instead of clumping
+      const orbAngle = this.elapsed * a.orbitSpeed + a.phase;
+      const targetX = Math.cos(orbAngle) * a.orbitRadius * spreadScale * 1.18;
+      const targetY = Math.sin(orbAngle * 0.85 + a.phase * 0.5) * a.orbitRadius * spreadScale * 0.78;
+      const targetZ = Math.sin(orbAngle * 0.6 + i) * 1.6;
+
+      this.tmpV0.set(targetX - a.position.x, targetY - a.position.y, targetZ - a.position.z);
+      a.velocity.addScaledVector(this.tmpV0, (10.5 / a.mass) * step * 2.6);
+      a.velocity.y += scrollKickY * (i % 2 === 0 ? 0.28 : -0.22) * step;
+
+      // Soft elastic collision separation (glides smoothly without jitter)
       for (let j = i + 1; j < this.bodies.length; j++) {
         const b = this.bodies[j];
         this.tmpNormal.copy(a.position).sub(b.position);
         const dist = this.tmpNormal.length();
-        const minDist = a.radius + b.radius;
+        const minDist = (a.radius + b.radius) * (this.isCompactViewport ? 0.92 : 1.02);
         if (dist > 0.0001 && dist < minDist) {
           this.tmpNormal.divideScalar(dist);
-          const overlap = (minDist - dist) * 0.5;
+          const overlap = (minDist - dist) * 0.38;
           a.position.addScaledVector(this.tmpNormal, overlap);
           b.position.addScaledVector(this.tmpNormal, -overlap);
 
           const va = a.velocity.dot(this.tmpNormal);
           const vb = b.velocity.dot(this.tmpNormal);
-          const restitution = 0.82;
-          const totalMass = a.mass + b.mass;
-          const newVa = (a.mass * va + b.mass * vb - b.mass * (va - vb) * restitution) / totalMass;
-          const newVb = (a.mass * va + b.mass * vb - a.mass * (vb - va) * restitution) / totalMass;
-          a.velocity.addScaledVector(this.tmpNormal, (newVa - va) * 0.72);
-          b.velocity.addScaledVector(this.tmpNormal, (newVb - vb) * 0.72);
+          if (va - vb < 0) {
+            const restitution = 0.84;
+            const totalMass = a.mass + b.mass;
+            const impulse = (-(1 + restitution) * (va - vb)) / totalMass;
+            a.velocity.addScaledVector(this.tmpNormal, impulse * b.mass * 0.65);
+            b.velocity.addScaledVector(this.tmpNormal, -impulse * a.mass * 0.65);
+          }
         }
       }
 
-      // Strong tactile pointer repulsion + swipe velocity transfer
-      const toMouse = this.tmpNormal.copy(a.position).sub(this.mouseWorld);
-      const mDist = toMouse.length();
-      const repulseR = a.radius + 2.35;
-      if (mDist > 0.001 && mDist < repulseR) {
-        toMouse.divideScalar(mDist);
-        const falloff = (repulseR - mDist) / repulseR;
-        a.velocity.addScaledVector(toMouse, falloff * 34 * step);
-        a.velocity.addScaledVector(mouseDelta, falloff * 0.22);
+      // Smooth tactile pointer/touch repulsion & tangential wake
+      if (this.pointerActive) {
+        const toMouse = this.tmpNormal.copy(a.position).sub(this.mouseWorld);
+        const mDist = toMouse.length();
+        const repulseR = a.radius + (this.isCompactViewport ? 2.1 : 2.6);
+        if (mDist > 0.001 && mDist < repulseR) {
+          toMouse.divideScalar(mDist);
+          const falloff = Math.pow((repulseR - mDist) / repulseR, 1.5);
+          a.velocity.addScaledVector(toMouse, falloff * 24 * step);
+          a.velocity.addScaledVector(mouseDelta, falloff * 0.16);
+          a.angularVel.x += toMouse.y * falloff * 1.4 * step;
+          a.angularVel.y -= toMouse.x * falloff * 1.4 * step;
+        }
       }
 
-      // Ambient swirl + quaternion spin from velocity
-      const angle = step * 0.3 * (i % 2 === 0 ? 1 : -1);
-      this.tmpQuat.setFromAxisAngle(this.swirlAxis, angle);
-      a.position.applyQuaternion(this.tmpQuat);
-
-      const spinAxis = this.tmpV0.copy(a.position).cross(a.velocity);
-      const spinMag = spinAxis.length() / (a.mass * 0.52);
-      if (spinMag > 0.001) {
-        spinAxis.normalize();
-        this.tmpQuat.setFromAxisAngle(spinAxis, Math.min(spinMag, 3.2) * step);
-        a.quaternion.premultiply(this.tmpQuat);
-      }
-
+      // Silky viscous damping + gentle persistent rotation so every piece catches studio reflections
+      a.velocity.multiplyScalar(Math.pow(0.56, step));
       a.position.addScaledVector(a.velocity, step);
-      a.velocity.multiplyScalar(Math.pow(0.28, step));
+
+      a.angularVel.multiplyScalar(Math.pow(0.78, step));
+      const baseSpin = 0.24 * (i % 2 === 0 ? 1 : -1);
+      const wx = a.angularVel.x + baseSpin * 0.6;
+      const wy = a.angularVel.y + baseSpin * 0.9;
+      const wz = a.angularVel.z + baseSpin * 0.35;
+      const wMag = Math.hypot(wx, wy, wz);
+      if (wMag > 0.0001) {
+        this.tmpV0.set(wx / wMag, wy / wMag, wz / wMag);
+        this.tmpQuat.setFromAxisAngle(this.tmpV0, Math.min(wMag, 2.8) * step);
+        a.quaternion.premultiply(this.tmpQuat);
+        a.quaternion.normalize();
+      }
 
       a.group.position.copy(a.position);
       a.group.quaternion.copy(a.quaternion);
     }
 
-    this.scrollVelocity *= 0.88;
+    this.scrollVelocity *= Math.pow(0.18, step);
+  }
+
+  public dispose(): void {
+    this.envRT?.dispose();
+    this.envRT = null;
   }
 }
