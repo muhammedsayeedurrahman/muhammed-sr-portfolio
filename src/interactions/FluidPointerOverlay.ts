@@ -1,7 +1,7 @@
 /**
- * FluidPointerOverlay — Full-viewport liquid chromatic pointer trail (2D Canvas, 0 extra WebGL contexts).
- * Delivers Lusion / Zenku's signature iridescent fluid smear EVERYWHERE on the page (over both
- * dark video/3D and light editorial sections), while sleeping automatically when idle (0% idle CPU).
+ * FluidPointerOverlay — Full-viewport liquid chromatic pointer ribbon + soft dispersion wake
+ * (2D Canvas, 0 extra WebGL contexts, 0% idle CPU when trail fades out).
+ * Visibly glides over BOTH dark video/3D and light #f0f1fa editorial sections.
  */
 
 interface FluidNode {
@@ -23,7 +23,7 @@ export class FluidPointerOverlay {
   private lastX = 0;
   private lastY = 0;
   private hasLast = false;
-  private hueClock = 215; // starts in electric blue/cyan band
+  private hueClock = 215;
   private reduceMotion: boolean;
 
   constructor(canvas: HTMLCanvasElement) {
@@ -71,26 +71,26 @@ export class FluidPointerOverlay {
     const dx = x - this.lastX;
     const dy = y - this.lastY;
     const speed = Math.hypot(dx, dy);
-    if (speed < 1.2) return;
+    if (speed < 1.0) return;
 
-    this.hueClock = (this.hueClock + speed * 0.25) % 360;
-    const steps = Math.min(4, Math.max(1, Math.floor(speed / 14)));
+    this.hueClock = (this.hueClock + speed * 0.35) % 360;
+    const steps = Math.min(10, Math.max(1, Math.ceil(speed / 10)));
     for (let i = 1; i <= steps; i++) {
       const t = i / steps;
       this.nodes.push({
         x: this.lastX + dx * t,
         y: this.lastY + dy * t,
-        vx: dx * 0.08 + (Math.random() - 0.5) * 0.6,
-        vy: dy * 0.08 + (Math.random() - 0.5) * 0.6,
+        vx: dx * 0.06 + (Math.random() - 0.5) * 0.45,
+        vy: dy * 0.06 + (Math.random() - 0.5) * 0.45,
         age: 0,
-        maxAge: 0.52 + Math.min(0.28, speed * 0.004),
-        size: Math.min(64, 18 + speed * 0.65),
-        hue: (this.hueClock + i * 8) % 360,
+        maxAge: 0.72 + Math.min(0.28, speed * 0.004),
+        size: Math.min(72, 22 + speed * 0.6),
+        hue: (this.hueClock + i * 6) % 360,
       });
     }
 
-    if (this.nodes.length > 90) {
-      this.nodes.splice(0, this.nodes.length - 90);
+    if (this.nodes.length > 110) {
+      this.nodes.splice(0, this.nodes.length - 110);
     }
 
     this.lastX = x;
@@ -117,29 +117,46 @@ export class FluidPointerOverlay {
         continue;
       }
 
-      // Gentle curl drift + velocity damping
-      const curl = Math.sin(n.x * 0.012 + n.age * 4) * 0.55;
-      n.x += n.vx + Math.cos(curl) * 0.5;
-      n.y += n.vy + Math.sin(curl) * 0.5;
+      const curl = Math.sin(n.x * 0.011 + n.age * 3.8) * 0.6;
+      n.x += n.vx + Math.cos(curl) * 0.45;
+      n.y += n.vy + Math.sin(curl) * 0.45;
       n.vx *= 0.94;
       n.vy *= 0.94;
 
       const life = 1 - n.age / n.maxAge;
-      const radius = n.size * (0.45 + (1 - life) * 1.15);
-      const alpha = life * life * 0.24;
+      const radius = n.size * (0.48 + (1 - life) * 1.15);
+      const alpha = life * life * 0.38;
 
-      // Chromatic cyan / electric-blue / violet / lime fluid puff
       const grad = ctx.createRadialGradient(n.x, n.y, 0, n.x, n.y, radius);
-      const h1 = 210 + Math.sin(n.hue * 0.04) * 45; // 165 (cyan) .. 255 (electric indigo)
-      const h2 = (h1 + 55) % 360;
-      grad.addColorStop(0, `hsla(${h1}, 100%, 60%, ${alpha.toFixed(3)})`);
-      grad.addColorStop(0.55, `hsla(${h2}, 96%, 55%, ${(alpha * 0.48).toFixed(3)})`);
+      const h1 = 212 + Math.sin(n.hue * 0.04) * 48; // 164 (cyan) .. 260 (electric violet-blue)
+      const h2 = (h1 + 52) % 360;
+      grad.addColorStop(0, `hsla(${h1}, 100%, 56%, ${alpha.toFixed(3)})`);
+      grad.addColorStop(0.5, `hsla(${h2}, 96%, 54%, ${(alpha * 0.5).toFixed(3)})`);
       grad.addColorStop(1, "rgba(0, 0, 0, 0)");
 
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(n.x, n.y, radius, 0, Math.PI * 2);
       ctx.fill();
+    }
+
+    // Crisp tapered luminous core spline connecting recent nodes
+    if (this.nodes.length > 2) {
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      for (let i = 1; i < this.nodes.length; i++) {
+        const a = this.nodes[i - 1];
+        const b = this.nodes[i];
+        const segDist = Math.hypot(b.x - a.x, b.y - a.y);
+        if (segDist > 120) continue;
+        const life = 1 - b.age / b.maxAge;
+        ctx.strokeStyle = `rgba(26, 47, 251, ${(life * life * 0.34).toFixed(3)})`;
+        ctx.lineWidth = Math.max(1.5, life * 10);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
     }
 
     if (this.nodes.length > 0) {

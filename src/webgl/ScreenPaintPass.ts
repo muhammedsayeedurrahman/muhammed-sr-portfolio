@@ -9,8 +9,8 @@ const FULLSCREEN_VERT = /* glsl */ `
 `;
 
 /**
- * Upgraded ScreenPaint simulation matching Lusion's curl-noise fluid advection
- * (with true pixel-space velocity, slow velvet dissipation, and curl swirl).
+ * Upgraded ScreenPaint simulation with curl-noise fluid advection
+ * and smooth HalfFloat-ready dissipation.
  */
 const PAINT_SIM_FRAG = /* glsl */ `
   precision highp float;
@@ -62,12 +62,11 @@ const PAINT_SIM_FRAG = /* glsl */ `
   void main() {
     vec2 res = sdSegment(gl_FragCoord.xy, u_drawFrom.xy, u_drawTo.xy);
     vec2 radiusWeight = mix(u_drawFrom.zw, u_drawTo.zw, res.y);
-    float d = 1.0 - smoothstep(-0.01, max(radiusWeight.x, 0.001), res.x);
+    float d = 1.0 - smoothstep(0.0, max(radiusWeight.x, 0.001), res.x);
 
     vec4 prevLow = texture2D(u_prevPaint, v_uv);
     vec2 velInv = (0.5 - prevLow.xy) * u_pushStrength;
 
-    // Fluid curl advection
     vec3 n3 = noised(gl_FragCoord.xy * u_curlScale * (1.0 - prevLow.xy));
     vec2 curl = noised(gl_FragCoord.xy * u_curlScale * (2.0 - prevLow.xy * (0.5 + n3.x) + n3.yz * 0.1)).yz;
     velInv += curl * (prevLow.z + prevLow.w) * u_curlStrength;
@@ -75,16 +74,23 @@ const PAINT_SIM_FRAG = /* glsl */ `
     vec4 data = texture2D(u_prevPaint, clamp(v_uv + velInv * u_texelSize, 0.001, 0.999));
     data.xy -= 0.5;
 
-    vec4 delta = (u_dissipations.xxyz - 1.0) * data;
-    delta += vec4(u_vel * d, radiusWeight.yy * d);
-    delta.zw = sign(delta.zw) * max(vec2(0.004), abs(delta.zw));
+    data.xy *= u_dissipations.x;
+    data.z *= u_dissipations.y;
+    data.w *= u_dissipations.z;
 
-    data += delta;
+    data.xy += u_vel * d;
+    data.z = max(data.z, radiusWeight.y * d);
+    data.w = max(data.w, radiusWeight.y * d);
+
     data.xy += 0.5;
     gl_FragColor = clamp(data, vec4(0.0), vec4(1.0));
   }
 `;
 
+/**
+ * Composite shader with proper Three.js ACES tone mapping + linear-to-sRGB output encoding
+ * so dark studio backgrounds and satin graphite 3D crosses retain full tonal richness.
+ */
 const DISTORTION_FRAG = /* glsl */ `
   precision highp float;
   uniform sampler2D u_sceneTexture;
@@ -117,12 +123,15 @@ const DISTORTION_FRAG = /* glsl */ `
     }
     color /= 9.0;
 
-    // Iridescent chromatic fluid sheen matching Lusion's ScreenPaintDistortion
+    // Iridescent cyan / electric-blue / violet chromatic wake in linear light
     float mag = max(abs(vel.x), abs(vel.y));
-    vec3 rainbow = 0.5 + 0.5 * sin(vec3(vel.x + vel.y) * 28.0 + vec3(0.0, 2.0, 4.0) * u_rgbShift);
-    color.rgb += rainbow * smoothstep(0.02, 0.55, weight) * u_shade * (0.25 + mag * 1.4);
+    vec3 chroma = 0.5 + 0.5 * sin(vec3(vel.x * 16.0 + vel.y * 16.0 + weight * 6.0) + vec3(0.0, 2.094, 4.188) * u_rgbShift);
+    vec3 wakeTint = mix(vec3(0.08, 0.25, 1.0), chroma, 0.65);
+    color.rgb += wakeTint * smoothstep(0.03, 0.7, weight) * u_shade * (0.18 + mag * 1.1);
 
-    gl_FragColor = color;
+    gl_FragColor = vec4(color.rgb, 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
@@ -142,8 +151,9 @@ export class ScreenPaintPass {
   private toDraw = new THREE.Vector4(0, 0, 0, 0);
   private vel = new THREE.Vector2(0, 0);
   private mouseNdc = new THREE.Vector2(0, 0);
-  private prevMousePx = new THREE.Vector2(0, 0);
+  private lastSampledPx = new THREE.Vector2(0, 0);
   private mousePx = new THREE.Vector2(0, 0);
+  private pendingTravel = 0;
   private hasMoved = false;
 
   constructor(width: number, height: number) {
@@ -154,7 +164,7 @@ export class ScreenPaintPass {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
-      type: THREE.UnsignedByteType,
+      type: THREE.HalfFloatType,
       depthBuffer: false,
       stencilBuffer: false,
     };
@@ -165,6 +175,7 @@ export class ScreenPaintPass {
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter,
       format: THREE.RGBAFormat,
+      type: THREE.HalfFloatType,
       depthBuffer: true,
       stencilBuffer: false,
     });
@@ -180,10 +191,10 @@ export class ScreenPaintPass {
         u_drawFrom: { value: this.fromDraw },
         u_drawTo: { value: this.toDraw },
         u_vel: { value: this.vel },
-        u_pushStrength: { value: 26.0 },
-        u_curlScale: { value: 0.045 },
-        u_curlStrength: { value: 3.6 },
-        u_dissipations: { value: new THREE.Vector3(0.982, 0.975, 0.72) },
+        u_pushStrength: { value: 9.0 },
+        u_curlScale: { value: 0.04 },
+        u_curlStrength: { value: 2.2 },
+        u_dissipations: { value: new THREE.Vector3(0.965, 0.965, 0.88) },
       },
     });
 
@@ -192,13 +203,14 @@ export class ScreenPaintPass {
       fragmentShader: DISTORTION_FRAG,
       depthTest: false,
       depthWrite: false,
+      toneMapped: true,
       uniforms: {
         u_sceneTexture: { value: this.sceneRT.texture },
         u_paintTexture: { value: this.currRT.texture },
         u_paintTexelSize: { value: new THREE.Vector2(1 / pw, 1 / ph) },
-        u_amount: { value: 28.0 },
+        u_amount: { value: 32.0 },
         u_rgbShift: { value: 1.15 },
-        u_shade: { value: 0.95 },
+        u_shade: { value: 1.35 },
       },
     });
 
@@ -228,16 +240,19 @@ export class ScreenPaintPass {
   }
 
   public setPointer(clientX: number, clientY: number, width: number, height: number): void {
-    this.prevMousePx.copy(this.mousePx);
+    const prevX = this.mousePx.x;
+    const prevY = this.mousePx.y;
     this.mousePx.set(clientX, clientY);
     this.mouseNdc.set((clientX / width) * 2 - 1, -(clientY / height) * 2 + 1);
     if (!this.hasMoved) {
-      this.prevMousePx.copy(this.mousePx);
+      this.lastSampledPx.copy(this.mousePx);
       const pw = this.currRT.width;
       const ph = this.currRT.height;
       this.toDraw.set(((this.mouseNdc.x + 1) * pw) / 2, ((this.mouseNdc.y + 1) * ph) / 2, 0, 1);
       this.fromDraw.copy(this.toDraw);
       this.hasMoved = true;
+    } else {
+      this.pendingTravel += Math.hypot(clientX - prevX, clientY - prevY);
     }
   }
 
@@ -260,11 +275,11 @@ export class ScreenPaintPass {
     this.prevRT = this.currRT;
     this.currRT = tmp;
 
-    const dist = this.mousePx.distanceTo(this.prevMousePx);
-    this.prevMousePx.copy(this.mousePx);
+    const dist = Math.max(this.pendingTravel, this.mousePx.distanceTo(this.lastSampledPx));
+    this.lastSampledPx.copy(this.mousePx);
+    this.pendingTravel = 0;
 
-    // Rich brush radius scaled to pointer speed
-    const radius = this.hasMoved && dist > 0.5 ? Math.min(34, 6 + (dist / 45) * 26) : 0;
+    const radius = this.hasMoved && dist > 0.5 ? Math.min(36, 10 + (dist / 40) * 24) : 0;
     this.fromDraw.copy(this.toDraw);
     this.toDraw.set(
       ((this.mouseNdc.x + 1) * pw) / 2,
@@ -273,10 +288,9 @@ export class ScreenPaintPass {
       1
     );
 
-    // True pixel-space velocity (no tiny dt damping!) so chromatic fluid advection blooms vividly
-    const dx = Math.max(-0.45, Math.min(0.45, (this.toDraw.x - this.fromDraw.x) * 0.045));
-    const dy = Math.max(-0.45, Math.min(0.45, (this.toDraw.y - this.fromDraw.y) * 0.045));
-    this.vel.multiplyScalar(0.76).add(new THREE.Vector2(dx, dy));
+    const dx = Math.max(-0.42, Math.min(0.42, (this.toDraw.x - this.fromDraw.x) * 0.055));
+    const dy = Math.max(-0.42, Math.min(0.42, (this.toDraw.y - this.fromDraw.y) * 0.055));
+    this.vel.multiplyScalar(0.74).add(new THREE.Vector2(dx, dy));
 
     // Step 1: update paint ping-pong FBO
     this.simMat.uniforms.u_prevPaint.value = this.prevRT.texture;
@@ -284,7 +298,7 @@ export class ScreenPaintPass {
     renderer.setRenderTarget(this.currRT);
     renderer.render(this.quadScene, this.quadCamera);
 
-    // Step 2: composite scene + chromatic cursor smear to screen
+    // Step 2: composite scene + chromatic cursor smear to screen (with tone mapping & sRGB output)
     this.distortMat.uniforms.u_sceneTexture.value = this.sceneRT.texture;
     this.distortMat.uniforms.u_paintTexture.value = this.currRT.texture;
     this.quadMesh.material = this.distortMat;
