@@ -70,6 +70,10 @@ export class WebGLEngine {
     }
   }
 
+  public setScrollVelocity(v: number): void {
+    this.heroScene.setScrollVelocity(v);
+  }
+
   private onVisibilityChange = (): void => {
     if (document.hidden) {
       this.stopLoop();

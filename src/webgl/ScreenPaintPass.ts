@@ -8,6 +8,10 @@ const FULLSCREEN_VERT = /* glsl */ `
   }
 `;
 
+/**
+ * Upgraded ScreenPaint simulation matching Lusion's curl-noise fluid advection
+ * (with true pixel-space velocity, slow velvet dissipation, and curl swirl).
+ */
 const PAINT_SIM_FRAG = /* glsl */ `
   precision highp float;
   uniform sampler2D u_prevPaint;
@@ -16,6 +20,8 @@ const PAINT_SIM_FRAG = /* glsl */ `
   uniform vec4 u_drawTo;
   uniform vec2 u_vel;
   uniform float u_pushStrength;
+  uniform float u_curlScale;
+  uniform float u_curlStrength;
   uniform vec3 u_dissipations;
   varying vec2 v_uv;
 
@@ -27,6 +33,32 @@ const PAINT_SIM_FRAG = /* glsl */ `
     return vec2(length(pa - ba * h), h);
   }
 
+  vec2 hash2(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy) * 2.0 - 1.0;
+  }
+
+  vec3 noised(in vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+    vec2 du = 30.0 * f * f * (f * (f - 2.0) + 1.0);
+    vec2 ga = hash2(i + vec2(0.0, 0.0));
+    vec2 gb = hash2(i + vec2(1.0, 0.0));
+    vec2 gc = hash2(i + vec2(0.0, 1.0));
+    vec2 gd = hash2(i + vec2(1.0, 1.0));
+    float va = dot(ga, f - vec2(0.0, 0.0));
+    float vb = dot(gb, f - vec2(1.0, 0.0));
+    float vc = dot(gc, f - vec2(0.0, 1.0));
+    float vd = dot(gd, f - vec2(1.0, 1.0));
+    return vec3(
+      va + u.x * (vb - va) + u.y * (vc - va) + u.x * u.y * (va - vb - vc + vd),
+      ga + u.x * (gb - ga) + u.y * (gc - ga) + u.x * u.y * (ga - gb - gc + gd)
+         + du * (u.yx * (va - vb - vc + vd) + vec2(vb, vc) - va)
+    );
+  }
+
   void main() {
     vec2 res = sdSegment(gl_FragCoord.xy, u_drawFrom.xy, u_drawTo.xy);
     vec2 radiusWeight = mix(u_drawFrom.zw, u_drawTo.zw, res.y);
@@ -35,12 +67,17 @@ const PAINT_SIM_FRAG = /* glsl */ `
     vec4 prevLow = texture2D(u_prevPaint, v_uv);
     vec2 velInv = (0.5 - prevLow.xy) * u_pushStrength;
 
-    vec4 data = texture2D(u_prevPaint, v_uv + velInv * u_texelSize);
+    // Fluid curl advection
+    vec3 n3 = noised(gl_FragCoord.xy * u_curlScale * (1.0 - prevLow.xy));
+    vec2 curl = noised(gl_FragCoord.xy * u_curlScale * (2.0 - prevLow.xy * (0.5 + n3.x) + n3.yz * 0.1)).yz;
+    velInv += curl * (prevLow.z + prevLow.w) * u_curlStrength;
+
+    vec4 data = texture2D(u_prevPaint, clamp(v_uv + velInv * u_texelSize, 0.001, 0.999));
     data.xy -= 0.5;
 
     vec4 delta = (u_dissipations.xxyz - 1.0) * data;
     delta += vec4(u_vel * d, radiusWeight.yy * d);
-    delta.zw = sign(delta.zw) * max(vec2(0.003), abs(delta.zw));
+    delta.zw = sign(delta.zw) * max(vec2(0.004), abs(delta.zw));
 
     data += delta;
     data.xy += 0.5;
@@ -80,10 +117,10 @@ const DISTORTION_FRAG = /* glsl */ `
     }
     color /= 9.0;
 
+    // Iridescent chromatic fluid sheen matching Lusion's ScreenPaintDistortion
     float mag = max(abs(vel.x), abs(vel.y));
-    color.rgb += sin(vec3(vel.x + vel.y) * 36.0 + vec3(0.0, 2.0, 4.0) * u_rgbShift)
-               * smoothstep(0.45, -0.8, weight)
-               * u_shade * mag;
+    vec3 rainbow = 0.5 + 0.5 * sin(vec3(vel.x + vel.y) * 28.0 + vec3(0.0, 2.0, 4.0) * u_rgbShift);
+    color.rgb += rainbow * smoothstep(0.02, 0.55, weight) * u_shade * (0.25 + mag * 1.4);
 
     gl_FragColor = color;
   }
@@ -143,8 +180,10 @@ export class ScreenPaintPass {
         u_drawFrom: { value: this.fromDraw },
         u_drawTo: { value: this.toDraw },
         u_vel: { value: this.vel },
-        u_pushStrength: { value: 22.0 },
-        u_dissipations: { value: new THREE.Vector3(0.96, 0.965, 0.55) },
+        u_pushStrength: { value: 26.0 },
+        u_curlScale: { value: 0.045 },
+        u_curlStrength: { value: 3.6 },
+        u_dissipations: { value: new THREE.Vector3(0.982, 0.975, 0.72) },
       },
     });
 
@@ -157,9 +196,9 @@ export class ScreenPaintPass {
         u_sceneTexture: { value: this.sceneRT.texture },
         u_paintTexture: { value: this.currRT.texture },
         u_paintTexelSize: { value: new THREE.Vector2(1 / pw, 1 / ph) },
-        u_amount: { value: 16.0 },
-        u_rgbShift: { value: 1.0 },
-        u_shade: { value: 0.55 },
+        u_amount: { value: 28.0 },
+        u_rgbShift: { value: 1.15 },
+        u_shade: { value: 0.95 },
       },
     });
 
@@ -213,7 +252,7 @@ export class ScreenPaintPass {
     this.clear(renderer);
   }
 
-  public updateAndComposite(renderer: THREE.WebGLRenderer, dt: number): void {
+  public updateAndComposite(renderer: THREE.WebGLRenderer, _dt: number): void {
     const pw = this.currRT.width;
     const ph = this.currRT.height;
 
@@ -224,7 +263,8 @@ export class ScreenPaintPass {
     const dist = this.mousePx.distanceTo(this.prevMousePx);
     this.prevMousePx.copy(this.mousePx);
 
-    const radius = this.hasMoved ? Math.min(24, (dist / 85) * 22) : 0;
+    // Rich brush radius scaled to pointer speed
+    const radius = this.hasMoved && dist > 0.5 ? Math.min(34, 6 + (dist / 45) * 26) : 0;
     this.fromDraw.copy(this.toDraw);
     this.toDraw.set(
       ((this.mouseNdc.x + 1) * pw) / 2,
@@ -233,9 +273,10 @@ export class ScreenPaintPass {
       1
     );
 
-    const dx = (this.toDraw.x - this.fromDraw.x) * Math.min(dt, 0.05) * 0.9;
-    const dy = (this.toDraw.y - this.fromDraw.y) * Math.min(dt, 0.05) * 0.9;
-    this.vel.multiplyScalar(0.8).add(new THREE.Vector2(dx, dy));
+    // True pixel-space velocity (no tiny dt damping!) so chromatic fluid advection blooms vividly
+    const dx = Math.max(-0.45, Math.min(0.45, (this.toDraw.x - this.fromDraw.x) * 0.045));
+    const dy = Math.max(-0.45, Math.min(0.45, (this.toDraw.y - this.fromDraw.y) * 0.045));
+    this.vel.multiplyScalar(0.76).add(new THREE.Vector2(dx, dy));
 
     // Step 1: update paint ping-pong FBO
     this.simMat.uniforms.u_prevPaint.value = this.prevRT.texture;

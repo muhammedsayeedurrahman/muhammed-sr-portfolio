@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 const PALETTE = ["#1a2ffb", "#c1ff00", "#ff4c41", "#8832f7", "#ffc000"];
-const GRAVITY_FACTOR = 34;
+const GRAVITY_FACTOR = 38;
 
 interface BalloonBody {
   group: THREE.Group;
@@ -15,9 +15,10 @@ interface BalloonBody {
 }
 
 /**
- * Clean-room recreation of HomeBalloons:
- * Floating 3D rounded interlocking cross-cylinders with central radial gravity,
- * pairwise sphere-sphere elastic collision, mouse-ray repulsion, and click-to-scatter palette cycle.
+ * Upgraded HomeBalloonsScene:
+ * - Studio radial lighting & satin graphite / electric blue / crisp white 3D crosses
+ * - Strong pointer-swat repulsion + tangential swipe velocity transfer
+ * - Scroll-velocity wave impulse & camera parallax matching Lusion/Zenku's tactile flow
  */
 export class HomeBalloonsScene {
   public readonly scene = new THREE.Scene();
@@ -26,8 +27,11 @@ export class HomeBalloonsScene {
   private colorIndex = 0;
 
   private mouseNdc = new THREE.Vector2(0, 0);
+  private smoothMouse = new THREE.Vector2(0, 0);
   private mouseWorld = new THREE.Vector3(0, 0, 0);
   private prevMouseWorld = new THREE.Vector3(0, 0, 0);
+  private scrollVelocity = 0;
+
   private tmpV0 = new THREE.Vector3();
   private tmpV1 = new THREE.Vector3();
   private tmpNormal = new THREE.Vector3();
@@ -35,62 +39,64 @@ export class HomeBalloonsScene {
   private swirlAxis = new THREE.Vector3(1, 1, 1).normalize();
 
   constructor() {
-    this.scene.background = new THREE.Color("#111216");
+    this.scene.background = new THREE.Color("#0e111b");
     this.camera.position.set(0, 0, 17.5);
 
-    // Studio three-point lighting + subtle rim
-    const ambient = new THREE.AmbientLight("#ffffff", 0.55);
-    this.scene.add(ambient);
+    // Rich multi-angle studio lighting so dark graphite crosses pop with silhouette & sheen
+    this.scene.add(new THREE.AmbientLight("#d6e0ff", 0.72));
 
-    const keyLight = new THREE.DirectionalLight("#ffffff", 2.4);
-    keyLight.position.set(10, 10, 8);
+    const keyLight = new THREE.DirectionalLight("#ffffff", 2.8);
+    keyLight.position.set(10, 12, 10);
     this.scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight("#6c8cff", 1.15);
-    fillLight.position.set(-10, -4, 6);
+    const fillLight = new THREE.DirectionalLight("#5c80ff", 1.65);
+    fillLight.position.set(-12, -5, 7);
     this.scene.add(fillLight);
 
-    const rimLight = new THREE.PointLight("#00f0ff", 18, 35);
-    rimLight.position.set(0, 8, -8);
-    this.scene.add(rimLight);
+    const rimCyan = new THREE.PointLight("#00f0ff", 28, 42);
+    rimCyan.position.set(-6, 9, -6);
+    this.scene.add(rimCyan);
 
-    // Build shared rounded-cross geometry (3 orthogonal capsules)
+    const rimBottom = new THREE.PointLight("#1a2ffb", 22, 36);
+    rimBottom.position.set(6, -8, 6);
+    this.scene.add(rimBottom);
+
+    // Shared rounded-cross geometry (3 orthogonal capsules)
     const armGeo = new THREE.CapsuleGeometry(0.32, 1.12, 10, 20);
     const armY = armGeo.clone();
     const armX = armGeo.clone().rotateZ(Math.PI / 2);
     const armZ = armGeo.clone().rotateX(Math.PI / 2);
 
     const configs = [
-      // Colored accent crosses
+      // Electric accent crosses
       ...Array.from({ length: 5 }, (_, i) => ({
         color: PALETTE[0],
-        roughness: i % 2 === 0 ? 0.22 : 0.68,
-        metalness: i % 2 === 0 ? 0.15 : 0.05,
-        clearcoat: i % 2 === 0 ? 0.85 : 0.15,
+        roughness: i % 2 === 0 ? 0.18 : 0.56,
+        metalness: i % 2 === 0 ? 0.18 : 0.08,
+        clearcoat: i % 2 === 0 ? 1.0 : 0.28,
         isColored: true,
-        radius: 1.0 + (i % 2) * 0.12,
+        radius: 1.02 + (i % 2) * 0.12,
       })),
-      // Matte charcoal crosses
+      // Satin graphite crosses (clearly visible against #0e111b studio dark)
       ...Array.from({ length: 6 }, (_, i) => ({
-        color: "#1a1c24",
-        roughness: i < 4 ? 0.72 : 0.18,
-        metalness: 0.12,
-        clearcoat: i < 4 ? 0.1 : 0.9,
+        color: i < 3 ? "#2b3042" : "#3a4056",
+        roughness: i < 4 ? 0.52 : 0.16,
+        metalness: 0.24,
+        clearcoat: i < 4 ? 0.25 : 0.95,
         isColored: false,
         radius: 0.96 + (i % 3) * 0.08,
       })),
-      // Matte off-white crosses
+      // Crisp studio white crosses
       ...Array.from({ length: 5 }, (_, i) => ({
-        color: "#e6e8f2",
-        roughness: i < 3 ? 0.65 : 0.16,
-        metalness: 0.05,
-        clearcoat: i < 3 ? 0.1 : 0.8,
+        color: "#eceef7",
+        roughness: i < 3 ? 0.55 : 0.15,
+        metalness: 0.06,
+        clearcoat: i < 3 ? 0.2 : 0.85,
         isColored: false,
-        radius: 0.94 + (i % 2) * 0.14,
+        radius: 0.96 + (i % 2) * 0.14,
       })),
     ];
 
-    // Deterministic placement
     let seed = 42;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
@@ -103,7 +109,7 @@ export class HomeBalloonsScene {
         roughness: cfg.roughness,
         metalness: cfg.metalness,
         clearcoat: cfg.clearcoat,
-        clearcoatRoughness: cfg.roughness * 0.6,
+        clearcoatRoughness: cfg.roughness * 0.5,
       });
 
       const group = new THREE.Group();
@@ -143,6 +149,10 @@ export class HomeBalloonsScene {
     this.mouseNdc.set(ndcX, ndcY);
   }
 
+  public setScrollVelocity(v: number): void {
+    this.scrollVelocity = v;
+  }
+
   public scatterAndCycleColor(): void {
     this.colorIndex = (this.colorIndex + 1) % PALETTE.length;
     const nextColor = new THREE.Color(PALETTE[this.colorIndex]);
@@ -157,7 +167,7 @@ export class HomeBalloonsScene {
         Math.random() - 0.5
       )
         .normalize()
-        .multiplyScalar(14);
+        .multiplyScalar(18);
       body.velocity.negate().add(impulse);
     }
   }
@@ -170,6 +180,13 @@ export class HomeBalloonsScene {
   public update(dt: number): void {
     const step = Math.min(dt, 0.033);
 
+    // Subtle pointer & scroll camera parallax
+    this.smoothMouse.lerp(this.mouseNdc, Math.min(1, step * 5));
+    this.camera.position.x = this.smoothMouse.x * 0.9;
+    this.camera.position.y = this.smoothMouse.y * 0.55;
+    this.camera.position.z = 17.5 - Math.min(1.6, Math.abs(this.scrollVelocity) * 0.03);
+    this.camera.lookAt(0, 0, 0);
+
     // Project cursor onto z=0 plane
     this.tmpV0.set(this.mouseNdc.x, this.mouseNdc.y, 0.5).unproject(this.camera);
     this.tmpV0.sub(this.camera.position).normalize();
@@ -180,16 +197,23 @@ export class HomeBalloonsScene {
     const mouseDelta = this.tmpV1
       .copy(this.mouseWorld)
       .sub(this.prevMouseWorld)
-      .multiplyScalar(0.14 / Math.max(step, 0.008));
+      .multiplyScalar(0.32 / Math.max(step, 0.008));
 
-    // Gravity + pairwise collision + mouse repulsion + swirl
+    // Clamp swipe force for stability
+    if (mouseDelta.length() > 32) {
+      mouseDelta.setLength(32);
+    }
+
+    const scrollKickY = Math.max(-12, Math.min(12, this.scrollVelocity * 0.14));
+
     for (let i = 0; i < this.bodies.length; i++) {
       const a = this.bodies[i];
-      // Central gravity toward origin
+      // Central gravity toward origin + subtle scroll wave
       const grav = this.tmpV0
         .copy(a.position)
         .negate()
         .multiplyScalar(GRAVITY_FACTOR / a.mass);
+      grav.y += scrollKickY * (i % 2 === 0 ? 0.45 : -0.35);
       a.velocity.addScaledVector(grav, step);
 
       for (let j = i + 1; j < this.bodies.length; j++) {
@@ -205,44 +229,46 @@ export class HomeBalloonsScene {
 
           const va = a.velocity.dot(this.tmpNormal);
           const vb = b.velocity.dot(this.tmpNormal);
-          const restitution = 0.78;
+          const restitution = 0.82;
           const totalMass = a.mass + b.mass;
           const newVa = (a.mass * va + b.mass * vb - b.mass * (va - vb) * restitution) / totalMass;
           const newVb = (a.mass * va + b.mass * vb - a.mass * (vb - va) * restitution) / totalMass;
-          a.velocity.addScaledVector(this.tmpNormal, (newVa - va) * 0.65);
-          b.velocity.addScaledVector(this.tmpNormal, (newVb - vb) * 0.65);
+          a.velocity.addScaledVector(this.tmpNormal, (newVa - va) * 0.72);
+          b.velocity.addScaledVector(this.tmpNormal, (newVb - vb) * 0.72);
         }
       }
 
-      // Mouse repulsion
+      // Strong tactile pointer repulsion + swipe velocity transfer
       const toMouse = this.tmpNormal.copy(a.position).sub(this.mouseWorld);
       const mDist = toMouse.length();
-      const repulseR = a.radius + 1.45;
+      const repulseR = a.radius + 2.35;
       if (mDist > 0.001 && mDist < repulseR) {
         toMouse.divideScalar(mDist);
-        const push = (repulseR - mDist) * 18 * step;
-        a.velocity.addScaledVector(toMouse, push);
-        a.velocity.addScaledVector(mouseDelta, 0.04);
+        const falloff = (repulseR - mDist) / repulseR;
+        a.velocity.addScaledVector(toMouse, falloff * 34 * step);
+        a.velocity.addScaledVector(mouseDelta, falloff * 0.22);
       }
 
-      // Gentle ambient swirl + rotational spin
-      const angle = step * 0.25 * (i % 2 === 0 ? 1 : -1);
+      // Ambient swirl + quaternion spin from velocity
+      const angle = step * 0.3 * (i % 2 === 0 ? 1 : -1);
       this.tmpQuat.setFromAxisAngle(this.swirlAxis, angle);
       a.position.applyQuaternion(this.tmpQuat);
 
       const spinAxis = this.tmpV0.copy(a.position).cross(a.velocity);
-      const spinMag = spinAxis.length() / (a.mass * 0.65);
+      const spinMag = spinAxis.length() / (a.mass * 0.52);
       if (spinMag > 0.001) {
         spinAxis.normalize();
-        this.tmpQuat.setFromAxisAngle(spinAxis, Math.min(spinMag, 2.2) * step);
+        this.tmpQuat.setFromAxisAngle(spinAxis, Math.min(spinMag, 3.2) * step);
         a.quaternion.premultiply(this.tmpQuat);
       }
 
       a.position.addScaledVector(a.velocity, step);
-      a.velocity.multiplyScalar(Math.pow(0.24, step));
+      a.velocity.multiplyScalar(Math.pow(0.28, step));
 
       a.group.position.copy(a.position);
       a.group.quaternion.copy(a.quaternion);
     }
+
+    this.scrollVelocity *= 0.88;
   }
 }

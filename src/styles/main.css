@@ -103,6 +103,16 @@ button {
   display: block;
 }
 
+/* Full-viewport liquid chromatic pointer trail overlay */
+#fluid-trail-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 44;
+  pointer-events: none;
+}
+
 #ui {
   position: relative;
   z-index: 2;
@@ -2015,6 +2025,20 @@ body.theme-dark #scroll-indicator-bar {
 }
 
 /* ================= 3D DEPTH-PARALLAX CARDS & KINETIC TITLE ROLL ================= */
+.project-item {
+  transform: skewY(var(--scroll-skew, 0deg));
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.project-item:nth-child(even) {
+  transform: translateY(var(--scroll-shift, 0px)) skewY(var(--scroll-skew, 0deg));
+}
+
+.project-item:nth-child(odd) {
+  transform: translateY(calc(var(--scroll-shift, 0px) * -0.6)) skewY(var(--scroll-skew, 0deg));
+}
+
 .project-item-main {
   transform: perspective(1100px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.4s ease;

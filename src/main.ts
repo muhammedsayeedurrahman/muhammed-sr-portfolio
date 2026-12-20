@@ -4,6 +4,8 @@ import { initTargetCursor } from "./cursor/TargetCursor";
 import { RibbonCanvas } from "./webgl/RibbonCanvas";
 import { AmbientAudio } from "./audio/AmbientAudio";
 import { MotionSystem } from "./interactions/MotionSystem";
+import { FluidPointerOverlay } from "./interactions/FluidPointerOverlay";
+import { SmoothScroll } from "./interactions/SmoothScroll";
 import { profile, projects } from "./data/content";
 import {
   renderHomePage,
@@ -17,6 +19,7 @@ import type { ActiveStage, WebGLEngine } from "./webgl/WebGLEngine";
 
 const pageContainer = document.getElementById("page-container") as HTMLElement;
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
+const fluidTrailCanvas = document.getElementById("fluid-trail-canvas") as HTMLCanvasElement;
 const transitionOverlay = document.getElementById("transition-overlay") as HTMLElement;
 const scrollBar = document.getElementById("scroll-indicator-bar") as HTMLElement;
 const appLoader = document.getElementById("app-loader") as HTMLElement;
@@ -38,9 +41,15 @@ const copyToast = document.getElementById("copy-toast") as HTMLElement;
 
 // Boot core non-WebGL subsystems immediately (keeps initial JS bundle lean!)
 initTargetCursor();
+new FluidPointerOverlay(fluidTrailCanvas);
+const smoothScroll = new SmoothScroll();
 const ribbon = new RibbonCanvas();
 const motion = new MotionSystem();
 const audio = new AmbientAudio(soundCanvas);
+
+smoothScroll.onVelocity((v) => {
+  engine?.setScrollVelocity(v);
+});
 
 // Sync both header sound button and right-edge vertical SOUND ON/OFF rail
 audio.onChange((playing) => {
@@ -584,6 +593,7 @@ function mountRoute(pathname: string): void {
 
   updateActiveLinks(clean);
   window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+  smoothScroll.sync();
   updateScrollState();
 }
 
