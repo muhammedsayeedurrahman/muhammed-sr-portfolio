@@ -14,6 +14,7 @@ import {
   renderProjectDetailPage,
   renderResumePage,
   renderNotFoundPage,
+  renderEvidenceEntryById,
 } from "./pages/renderers";
 import type { ActiveStage, WebGLEngine } from "./webgl/WebGLEngine";
 
@@ -465,6 +466,9 @@ function updateScrollState(): void {
   const clean = path === "/" ? "/" : path.replace(/\/+$/, "");
 
   if (clean === "/") {
+    if (scrollY < window.innerHeight * 0.5) {
+      setActiveDirectNav(null);
+    }
     const goal3d = document.getElementById("home-goal-3d");
     if (goal3d) {
       const r = goal3d.getBoundingClientRect();
@@ -521,7 +525,93 @@ function updateScrollState(): void {
   verticalSoundBtn.classList.toggle("is-on-dark", overDarkBottom);
 }
 
-function mountRoute(pathname: string): void {
+let sectionNavObserver: IntersectionObserver | null = null;
+const directNavLinks = Array.from(
+  document.querySelectorAll<HTMLAnchorElement>("#header-direct-nav .direct-nav-link")
+);
+
+function setActiveDirectNav(sectionId: string | null): void {
+  directNavLinks.forEach((link) => {
+    const isMatch = sectionId !== null && link.dataset.sectionLink === sectionId;
+    link.classList.toggle("is-active", isMatch);
+    if (isMatch) link.setAttribute("aria-current", "location");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+function bindSectionNavSpy(): void {
+  sectionNavObserver?.disconnect();
+  sectionNavObserver = null;
+  setActiveDirectNav(null);
+
+  const ids = ["home-reel", "home-featured", "evidence-lab", "home-timeline", "end-section"];
+  const targets = ids
+    .map((id) => document.getElementById(id))
+    .filter((el): el is HTMLElement => Boolean(el));
+  if (targets.length === 0) return;
+
+  sectionNavObserver = new IntersectionObserver(
+    (entries) => {
+      if (window.scrollY < window.innerHeight * 0.5) {
+        setActiveDirectNav(null);
+        return;
+      }
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio);
+      if (visible[0]?.target.id) {
+        setActiveDirectNav(visible[0].target.id);
+      }
+    },
+    { rootMargin: "-20% 0px -48% 0px", threshold: [0.08, 0.3, 0.55] }
+  );
+  targets.forEach((el) => sectionNavObserver?.observe(el));
+}
+
+function bindEvidenceLab(): void {
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-evidence-id]"));
+  const panel = document.getElementById("ev-lab-panel");
+  if (tabs.length === 0 || !panel) return;
+
+  const activate = (id: string) => {
+    tabs.forEach((t) => {
+      const active = t.dataset.evidenceId === id;
+      t.classList.toggle("is-active", active);
+      t.setAttribute("aria-selected", String(active));
+    });
+    panel.setAttribute("aria-labelledby", `ev-tab-${id}`);
+    panel.innerHTML = renderEvidenceEntryById(id);
+  };
+
+  tabs.forEach((tab, idx) => {
+    tab.addEventListener("click", () => {
+      const id = tab.dataset.evidenceId;
+      if (id) activate(id);
+    });
+    tab.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        e.preventDefault();
+        const next = tabs[(idx + 1) % tabs.length];
+        next.focus();
+        if (next.dataset.evidenceId) activate(next.dataset.evidenceId);
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        e.preventDefault();
+        const prev = tabs[(idx - 1 + tabs.length) % tabs.length];
+        prev.focus();
+        if (prev.dataset.evidenceId) activate(prev.dataset.evidenceId);
+      }
+    });
+  });
+}
+
+function scrollToSectionId(id: string): void {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+}
+
+function mountRoute(pathname: string, scrollTargetId?: string): void {
   const clean = pathname === "/" ? "/" : pathname.replace(/\/+$/, "");
 
   document.body.classList.remove("is-project-detail", "project-theme");
@@ -531,6 +621,8 @@ function mountRoute(pathname: string): void {
   ribbon.destroy();
   motion.destroy();
   stopReelCanvas();
+  sectionNavObserver?.disconnect();
+  sectionNavObserver = null;
 
   if (clean === "/") {
     pageContainer.innerHTML = renderHomePage();
@@ -538,6 +630,8 @@ function mountRoute(pathname: string): void {
     startReelCanvas();
     bindHeroVideoControls();
     bindAuditPressButton();
+    bindEvidenceLab();
+    bindSectionNavSpy();
     updateSeoMeta(
       "/",
       "Muhammed Sayeedur Rahman — Applied AI & Systems Engineer",
@@ -554,6 +648,7 @@ function mountRoute(pathname: string): void {
   } else if (clean === "/about") {
     pageContainer.innerHTML = renderAboutPage();
     setWebGLStage("about");
+    setActiveDirectNav("home-reel");
     updateSeoMeta(
       "/about",
       "About — Muhammed Sayeedur Rahman",
@@ -562,6 +657,7 @@ function mountRoute(pathname: string): void {
   } else if (clean === "/projects") {
     pageContainer.innerHTML = renderProjectsPage();
     setWebGLStage("none");
+    setActiveDirectNav("home-featured");
     updateSeoMeta(
       "/projects",
       "Projects (18) — Muhammed Sayeedur Rahman",
@@ -576,6 +672,7 @@ function mountRoute(pathname: string): void {
       document.documentElement.style.setProperty("--project-details-accent", proj.textColor);
       pageContainer.innerHTML = renderProjectDetailPage(proj);
       setWebGLStage("none");
+      setActiveDirectNav("home-featured");
       updateSeoMeta(
         `/projects/${proj.slug}`,
         `${proj.name} — Muhammed Sayeedur Rahman`,
@@ -585,6 +682,7 @@ function mountRoute(pathname: string): void {
     } else {
       pageContainer.innerHTML = renderNotFoundPage(clean);
       setWebGLStage("none");
+      setActiveDirectNav(null);
       updateSeoMeta(
         clean,
         "404 Not Found — Muhammed Sayeedur Rahman",
@@ -595,6 +693,7 @@ function mountRoute(pathname: string): void {
   } else if (clean === "/resume") {
     pageContainer.innerHTML = renderResumePage();
     setWebGLStage("none");
+    setActiveDirectNav(null);
     updateSeoMeta(
       "/resume",
       "Resume — Muhammed Sayeedur Rahman",
@@ -603,6 +702,7 @@ function mountRoute(pathname: string): void {
   } else {
     pageContainer.innerHTML = renderNotFoundPage(clean);
     setWebGLStage("none");
+    setActiveDirectNav(null);
     updateSeoMeta(
       clean,
       "404 Not Found — Muhammed Sayeedur Rahman",
@@ -618,24 +718,37 @@ function mountRoute(pathname: string): void {
   });
 
   updateActiveLinks(clean);
-  window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-  smoothScroll.sync();
-  updateScrollState();
+  if (scrollTargetId) {
+    window.requestAnimationFrame(() => {
+      scrollToSectionId(scrollTargetId);
+      smoothScroll.sync();
+      updateScrollState();
+    });
+  } else {
+    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    smoothScroll.sync();
+    updateScrollState();
+  }
 }
 
 let isTransitioning = false;
-function navigate(to: string): void {
+function navigate(to: string, scrollTargetId?: string): void {
   if (isTransitioning) return;
   setMenuOpen(false);
-  if (to === window.location.pathname) return;
+  const cleanCurrent = window.location.pathname === "/" ? "/" : window.location.pathname.replace(/\/+$/, "");
+  const cleanTo = to === "/" ? "/" : to.replace(/\/+$/, "");
+  if (cleanTo === cleanCurrent) {
+    if (scrollTargetId) scrollToSectionId(scrollTargetId);
+    return;
+  }
 
   isTransitioning = true;
   transitionOverlay.classList.remove("is-leaving");
   transitionOverlay.classList.add("is-entering");
 
   window.setTimeout(() => {
-    window.history.pushState({}, "", to);
-    mountRoute(to);
+    window.history.pushState({}, "", scrollTargetId ? `${to}#${scrollTargetId}` : to);
+    mountRoute(to, scrollTargetId);
     transitionOverlay.classList.remove("is-entering");
     transitionOverlay.classList.add("is-leaving");
     window.setTimeout(() => {
@@ -645,7 +758,7 @@ function navigate(to: string): void {
   }, 360);
 }
 
-// Delegated click handlers: copy-to-clipboard, scroll-to, SPA route navigation
+// Delegated click handlers: copy-to-clipboard, section nav, scroll-to, SPA route navigation
 document.addEventListener("click", (e) => {
   const target = e.target instanceof Element ? e.target : null;
   if (!target) return;
@@ -656,6 +769,20 @@ document.addEventListener("click", (e) => {
     const text = copyTrigger.dataset.copyText || "";
     const label = copyTrigger.dataset.copyLabel || "COPIED TO CLIPBOARD";
     void copyToClipboard(text, label);
+    return;
+  }
+
+  const sectionTrigger = target.closest<HTMLElement>("[data-section-link]");
+  if (sectionTrigger && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    e.preventDefault();
+    setMenuOpen(false);
+    const id = sectionTrigger.dataset.sectionLink;
+    if (!id) return;
+    if (document.getElementById(id)) {
+      scrollToSectionId(id);
+    } else {
+      navigate("/", id);
+    }
     return;
   }
 
@@ -703,11 +830,15 @@ backBtn.addEventListener("click", () => navigate("/projects"));
 soundBtn.addEventListener("click", () => audio.toggle());
 verticalSoundBtn.addEventListener("click", () => audio.toggle());
 
-window.addEventListener("popstate", () => mountRoute(window.location.pathname));
+window.addEventListener("popstate", () => {
+  const hash = window.location.hash ? window.location.hash.slice(1) : undefined;
+  mountRoute(window.location.pathname, hash);
+});
 window.addEventListener("scroll", updateScrollState, { passive: true });
 
 // Mount initial route & dismiss real-readiness loader when fonts + hero poster decode (capped at 900ms)
-mountRoute(window.location.pathname);
+const initialHash = window.location.hash ? window.location.hash.slice(1) : undefined;
+mountRoute(window.location.pathname, initialHash);
 
 const dismissLoader = () => appLoader.classList.add("is-done");
 if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {

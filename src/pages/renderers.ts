@@ -6,7 +6,10 @@ import {
   experience,
   certifications,
   auditNotes,
+  evidenceLabEntries,
+  timelineMilestones,
   type ProjectItem,
+  type EvidenceLabEntry,
 } from "../data/content";
 
 function escapeHtml(text: string): string {
@@ -17,27 +20,181 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
+function renderFlagshipVisual(p: ProjectItem): string {
+  if (p.image) {
+    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" />`;
+  }
+
+  switch (p.visualType) {
+    case "graph-rings":
+      return `
+        <div class="project-tech-svg" aria-hidden="true">
+          <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="mcRingGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#1A2FFB" stop-opacity="0.38"/>
+                <stop offset="100%" stop-color="#09101D" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="640" height="400" fill="#09101D"/>
+            <circle cx="320" cy="200" r="175" fill="url(#mcRingGlow)"/>
+            <ellipse cx="322" cy="200" rx="192" ry="118" stroke="rgba(193,255,0,0.36)" stroke-dasharray="5 6" stroke-width="1.3"/>
+            <path d="M114 200 L246 118 M114 200 L256 200 M114 200 L246 282" stroke="#00F0FF" stroke-opacity="0.62" stroke-width="1.6"/>
+            <path d="M246 118 L394 134 M256 200 L394 134 M256 200 L394 266 M246 282 L394 266 M246 118 L394 266" stroke="#1A2FFB" stroke-opacity="0.82" stroke-width="1.6"/>
+            <path d="M394 134 L526 200 M394 266 L526 200" stroke="#C1FF00" stroke-opacity="0.88" stroke-width="1.9"/>
+            <circle cx="114" cy="200" r="14" fill="#0D1628" stroke="#00F0FF" stroke-width="2"/>
+            <text x="114" y="232" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">SOURCE</text>
+            <circle cx="246" cy="118" r="10" fill="#0D1628" stroke="#1A2FFB" stroke-width="2"/>
+            <circle cx="256" cy="200" r="10" fill="#0D1628" stroke="#1A2FFB" stroke-width="2"/>
+            <circle cx="246" cy="282" r="10" fill="#0D1628" stroke="#1A2FFB" stroke-width="2"/>
+            <text x="252" y="316" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">MULE FAN-OUT</text>
+            <circle cx="394" cy="134" r="11" fill="#0D1628" stroke="#C1FF00" stroke-width="2"/>
+            <circle cx="394" cy="266" r="11" fill="#0D1628" stroke="#C1FF00" stroke-width="2"/>
+            <circle cx="526" cy="200" r="15" fill="#0D1628" stroke="#C1FF00" stroke-width="2.2"/>
+            <circle cx="526" cy="200" r="5" fill="#C1FF00"/>
+            <text x="526" y="234" text-anchor="middle" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10">AGGREGATOR</text>
+            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">LOUVAIN COMMUNITY GRAPH · SEEDS 100–119</text>
+            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">0.929 PR-AUC</text>
+            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">LABEL FIELDS STRIPPED · 417 BACKEND TESTS · ~15× FASTER</text>
+          </svg>
+        </div>
+      `;
+
+    case "edge-fusion":
+      return `
+        <div class="project-tech-svg" aria-hidden="true">
+          <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#0A171C"/>
+            <rect x="28" y="58" width="352" height="284" rx="10" fill="#101E25" stroke="rgba(170,184,200,0.22)"/>
+            <path d="M28 152 H380 M28 246 H380 M145 58 V342 M262 58 V342" stroke="rgba(170,184,200,0.08)"/>
+            <path d="M110 144 L226 130 L256 202 L212 248 L122 228 Z" fill="rgba(193,255,0,0.14)" stroke="#C1FF00" stroke-width="1.7"/>
+            <rect x="102" y="122" width="160" height="132" stroke="#00F0FF" stroke-dasharray="4 4" stroke-width="1.3"/>
+            <rect x="102" y="100" width="144" height="22" rx="4" fill="#0A171C" stroke="#C1FF00" stroke-width="1"/>
+            <text x="112" y="115" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10">YOLOv8n-SEG · ONNX</text>
+            <rect x="398" y="58" width="214" height="84" rx="10" fill="#101E25" stroke="rgba(170,184,200,0.2)"/>
+            <text x="414" y="80" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">ACOUSTIC TAP SPECTRUM</text>
+            <path d="M414 118 L430 118 L438 98 L448 128 L458 88 L468 124 L478 106 L490 120 L508 112 L526 118 L596 118" stroke="#00F0FF" stroke-width="1.7"/>
+            <rect x="398" y="156" width="214" height="84" rx="10" fill="#101E25" stroke="rgba(170,184,200,0.2)"/>
+            <text x="414" y="178" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">IR MOISTURE DIAGNOSTIC</text>
+            <rect x="414" y="194" width="182" height="28" rx="4" fill="rgba(26,47,251,0.24)" stroke="rgba(0,240,255,0.35)"/>
+            <rect x="476" y="194" width="56" height="28" rx="4" fill="rgba(0,240,255,0.3)"/>
+            <rect x="398" y="254" width="214" height="88" rx="10" fill="#101E25" stroke="rgba(193,255,0,0.45)"/>
+            <text x="414" y="278" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10">SAFETY GATE · ESCALATE-ONLY</text>
+            <text x="414" y="302" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">Never suppresses findings</text>
+            <text x="414" y="324" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.2">8/8 unit tests · leak fixed</text>
+            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">OFFLINE ANDROID · MULTI-MODAL INSPECTION</text>
+            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">0.2145 mAP50</text>
+          </svg>
+        </div>
+      `;
+
+    case "deepfake-ensemble":
+      return `
+        <div class="project-tech-svg" aria-hidden="true">
+          <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#11101D"/>
+            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">PROOFYX v2 · MULTIMODAL FORENSICS ENSEMBLE</text>
+            <text x="612" y="36" text-anchor="end" fill="#FFD166" font-family="IBM Plex Mono, monospace" font-size="11">UNINFLATED SCORES</text>
+            <!-- Left media inputs -->
+            <rect x="28" y="72" width="128" height="68" rx="8" fill="#19182A" stroke="rgba(0,240,255,0.38)"/>
+            <text x="92" y="102" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="11">IMAGE / VIDEO</text>
+            <text x="92" y="122" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.5">Frames + Faces</text>
+            <rect x="28" y="164" width="128" height="68" rx="8" fill="#19182A" stroke="rgba(26,47,251,0.55)"/>
+            <text x="92" y="194" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="11">SPECTRUM FFT</text>
+            <text x="92" y="214" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.5">Freq Artifacts</text>
+            <rect x="28" y="256" width="128" height="68" rx="8" fill="#19182A" stroke="rgba(255,209,102,0.45)"/>
+            <text x="92" y="286" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="11">AUDIO STREAM</text>
+            <text x="92" y="306" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.5">Voice Synthesis</text>
+            <!-- Center backbones -->
+            <path d="M156 106 H218 M156 198 H218 M156 290 H218" stroke="rgba(170,184,200,0.45)" stroke-width="1.5"/>
+            <rect x="218" y="66" width="194" height="50" rx="8" fill="#161A30" stroke="#1A2FFB" stroke-width="1.5"/>
+            <text x="315" y="96" text-anchor="middle" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="11">ViT + DINOv2 + EffNet-B4</text>
+            <rect x="218" y="132" width="194" height="50" rx="8" fill="#161A30" stroke="#00F0FF" stroke-width="1.3"/>
+            <text x="315" y="162" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="11">Frequency-Domain CNN</text>
+            <rect x="218" y="198" width="194" height="50" rx="8" fill="#161A30" stroke="rgba(255,209,102,0.55)" stroke-width="1.3"/>
+            <text x="315" y="228" text-anchor="middle" fill="#FFD166" font-family="IBM Plex Mono, monospace" font-size="11">Wav2Vec2 Audio Forensics</text>
+            <rect x="218" y="264" width="194" height="50" rx="8" fill="#161A30" stroke="rgba(193,255,0,0.45)" stroke-width="1.3"/>
+            <text x="315" y="294" text-anchor="middle" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">Grad-CAM Attribution</text>
+            <!-- Right fusion API -->
+            <path d="M412 91 L468 175 M412 157 L468 188 M412 223 L468 202 M412 289 L468 215" stroke="#1A2FFB" stroke-opacity="0.72" stroke-width="1.5"/>
+            <rect x="468" y="114" width="144" height="164" rx="12" fill="#191D33" stroke="#C1FF00" stroke-width="1.6"/>
+            <text x="540" y="152" text-anchor="middle" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10.5">FUSION MLP</text>
+            <text x="540" y="182" text-anchor="middle" fill="#FFFFFF" font-family="Plus Jakarta Sans, sans-serif" font-size="13" font-weight="600">FastAPI + Docker</text>
+            <text x="540" y="208" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.5">GPU Semaphore</text>
+            <text x="540" y="228" text-anchor="middle" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="9.5">Graceful Fallback</text>
+            <text x="540" y="254" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="9.5">Team of 3 · v2</text>
+            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.76" font-family="IBM Plex Mono, monospace" font-size="10">HAND-TUNED CONFIDENCE INFLATION REMOVED · TRANSPARENT RAW OUTPUTS</text>
+          </svg>
+        </div>
+      `;
+
+    case "imu-trajectory":
+      return `
+        <div class="project-tech-svg" aria-hidden="true">
+          <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#0E1222"/>
+            <rect x="170" y="64" width="300" height="266" fill="rgba(26,47,251,0.12)" stroke="rgba(0,240,255,0.28)" stroke-dasharray="5 5"/>
+            <text x="320" y="86" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">GNSS BLACKOUT WINDOW · 991 OUTAGES</text>
+            <path d="M50 264 C118 258, 152 250, 170 246 C248 222, 330 156, 470 108" stroke="#AAB8C8" stroke-opacity="0.45" stroke-dasharray="6 5" stroke-width="1.8"/>
+            <text x="394" y="120" fill="#AAB8C8" fill-opacity="0.72" font-family="IBM Plex Mono, monospace" font-size="10">NAIVE DRIFT</text>
+            <path d="M170 246 C265 234, 372 214, 470 184 L470 256 C372 262, 265 258, 170 246 Z" fill="rgba(193,255,0,0.13)" stroke="rgba(193,255,0,0.36)" stroke-width="1"/>
+            <path d="M50 264 C112 258, 148 252, 170 246 C272 242, 376 232, 470 218 C518 212, 558 206, 594 200" stroke="#C1FF00" stroke-width="2.4"/>
+            <circle cx="170" cy="246" r="6" fill="#00F0FF"/>
+            <circle cx="470" cy="218" r="7" fill="#C1FF00"/>
+            <text x="170" y="278" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">LOCK LOST</text>
+            <text x="470" y="280" text-anchor="middle" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10">GNSS RE-LOCK</text>
+            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">ISRO SIH26168 · IMU + CONFORMAL CALIBRATION</text>
+            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">17% → 97% COV</text>
+            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">1.7–43× LOWER POSITION ERROR · 161 TESTS · PYTHON + KOTLIN</text>
+          </svg>
+        </div>
+      `;
+
+    case "rl-dispatch":
+      return `
+        <div class="project-tech-svg" aria-hidden="true">
+          <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect width="640" height="400" fill="#0A1128"/>
+            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">META PYTORCH OPENENV · FREIGHT RL POLICY</text>
+            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">91% EXPERT (EASY)</text>
+            <path d="M54 308 H586 M54 308 V86" stroke="rgba(170,184,200,0.28)" stroke-width="1.3"/>
+            <line x1="54" y1="114" x2="586" y2="114" stroke="rgba(0,240,255,0.36)" stroke-dasharray="5 5"/>
+            <text x="580" y="106" text-anchor="end" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">EXPERT HEURISTIC (100%)</text>
+            <path d="M54 276 C140 272, 198 226, 266 184 C344 136, 434 134, 582 130" stroke="#C1FF00" stroke-width="2.6"/>
+            <path d="M54 276 L582 268" stroke="#AAB8C8" stroke-opacity="0.4" stroke-dasharray="4 4" stroke-width="1.5"/>
+            <circle cx="582" cy="130" r="6" fill="#C1FF00"/>
+            <text x="580" y="258" text-anchor="end" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">RANDOM BASELINE</text>
+            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">+249% OVER RANDOM · 78 AUTOMATED TESTS · LIVE ON HUGGING FACE SPACES</text>
+          </svg>
+        </div>
+      `;
+
+    default:
+      return `
+        <div class="project-card-procedural">
+          <div class="project-card-grid-lines"></div>
+          <div class="project-card-top">
+            <span>${escapeHtml(p.dateLabel)}</span>
+            <span>${escapeHtml(p.stackShort)}</span>
+          </div>
+          <div class="project-card-metric">
+            ${
+              p.headline
+                ? `<strong>${escapeHtml(p.headline.value)}</strong><span>${escapeHtml(p.headline.label)}</span>`
+                : `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.event || p.stackShort)}</span>`
+            }
+          </div>
+          <div class="project-card-top">
+            <span>${escapeHtml(p.event || "APPLIED AI SYSTEM")}</span>
+            <span>VIEW CASE →</span>
+          </div>
+        </div>
+      `;
+  }
+}
+
 function renderProjectCard(p: ProjectItem): string {
-  const visual = p.image
-    ? `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" />`
-    : `<div class="project-card-procedural">
-         <div class="project-card-grid-lines"></div>
-         <div class="project-card-top">
-           <span>${escapeHtml(p.dateLabel)}</span>
-           <span>${escapeHtml(p.stackShort)}</span>
-         </div>
-         <div class="project-card-metric">
-           ${
-             p.headline
-               ? `<strong>${escapeHtml(p.headline.value)}</strong><span>${escapeHtml(p.headline.label)}</span>`
-               : `<strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.event || p.stackShort)}</span>`
-           }
-         </div>
-         <div class="project-card-top">
-           <span>${escapeHtml(p.event || "APPLIED AI SYSTEM")}</span>
-           <span>VIEW CASE →</span>
-         </div>
-       </div>`;
+  const visual = renderFlagshipVisual(p);
 
   return `
     <a
@@ -53,7 +210,7 @@ function renderProjectCard(p: ProjectItem): string {
         <div class="project-card-sheen" aria-hidden="true"></div>
       </div>
       <div class="project-item-footer">
-        <div class="project-item-line-1">${escapeHtml(p.tagsLine)}</div>
+        <div class="project-item-line-1">${p.flagshipBadge ? `<span class="project-flagship-badge">${escapeHtml(p.flagshipBadge)}</span>` : ""}${escapeHtml(p.tagsLine)}</div>
         <div class="project-item-line-2">
           <span class="project-item-arrow" aria-hidden="true">→</span>
           <span class="project-title-roll">
@@ -64,6 +221,97 @@ function renderProjectCard(p: ProjectItem): string {
       </div>
     </a>
   `;
+}
+
+export function renderEvidenceDetailHtml(entry: EvidenceLabEntry): string {
+  return `
+    <div class="ev-stage-top">
+      <div>
+        <div class="ev-stage-domain">${escapeHtml(entry.domain)}</div>
+        <h3 class="ev-stage-title">${escapeHtml(entry.project)}</h3>
+      </div>
+      <span class="ev-scope-pill">${escapeHtml(entry.scopeBadge)}</span>
+    </div>
+
+    <div class="ev-kpi-bar">
+      <strong class="ev-kpi-val">${escapeHtml(entry.headlineValue)}</strong>
+      <span class="ev-kpi-desc">${escapeHtml(entry.headlineLabel)}</span>
+    </div>
+
+    <div class="ev-signal-flow" aria-label="Signal to deployed system">
+      <div class="ev-flow-step">
+        <span>01 INPUT</span>
+        <p>${escapeHtml(entry.signalFlow.input)}</p>
+      </div>
+      <div class="ev-flow-step">
+        <span>02 ENGINE</span>
+        <p>${escapeHtml(entry.signalFlow.engine)}</p>
+      </div>
+      <div class="ev-flow-step is-highlight">
+        <span>03 VALIDATION</span>
+        <p>${escapeHtml(entry.signalFlow.validation)}</p>
+      </div>
+      <div class="ev-flow-step">
+        <span>04 DEPLOYMENT</span>
+        <p>${escapeHtml(entry.signalFlow.deployment)}</p>
+      </div>
+    </div>
+
+    <div class="ev-chart-box">
+      <div class="ev-chart-heading">${escapeHtml(entry.chartTitle)}</div>
+      <div class="ev-bars">
+        ${entry.bars
+          .map((bar) => {
+            const pct = Math.max(bar.value === 0 ? 0 : 4, Math.min(100, (bar.value / bar.max) * 100));
+            return `
+              <div class="ev-bar-row">
+                <div class="ev-bar-meta">
+                  <span>${escapeHtml(bar.label)}</span>
+                  <strong class="tone-${bar.tone}">${escapeHtml(bar.display)}</strong>
+                </div>
+                <div class="ev-bar-track">
+                  <div class="ev-bar-fill tone-${bar.tone}" style="width:${pct.toFixed(1)}%"></div>
+                </div>
+              </div>
+            `;
+          })
+          .join("")}
+      </div>
+    </div>
+
+    <div class="ev-dossier-grid">
+      <div class="ev-dossier-cell">
+        <h4>Evaluation Methodology</h4>
+        <p>${escapeHtml(entry.methodology)}</p>
+      </div>
+      <div class="ev-dossier-cell">
+        <h4>Baseline &amp; Setup</h4>
+        <p>${escapeHtml(entry.baseline)} ${escapeHtml(entry.setup)}</p>
+      </div>
+      <div class="ev-dossier-cell is-caveat">
+        <h4>Honest Limitations &amp; Scope</h4>
+        <p>${escapeHtml(entry.limitations)}</p>
+      </div>
+    </div>
+
+    <div class="ev-actions">
+      <a class="pill-cta" href="/projects/${entry.slug}" data-route="/projects/${entry.slug}" data-cursor-label="CASE">
+        <span class="pill-dot"></span>
+        <span>Inspect ${escapeHtml(entry.project)} Case Study</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      ${
+        entry.externalLink
+          ? `<a class="hero-control-pill" href="${entry.externalLink.href}" target="_blank" rel="noopener noreferrer" data-cursor-label="OPEN">${escapeHtml(entry.externalLink.label)} ↗</a>`
+          : ""
+      }
+    </div>
+  `;
+}
+
+export function renderEvidenceEntryById(id: string): string {
+  const entry = evidenceLabEntries.find((e) => e.id === id) || evidenceLabEntries[0];
+  return renderEvidenceDetailHtml(entry);
 }
 
 function renderCapabilityWipeRows(): string {
@@ -189,10 +437,13 @@ export function renderHomePage(): string {
 
           <div class="hero-bottom-bar">
             <div class="hero-cta-group">
-              <a class="pill-cta" href="/projects" data-route="/projects" data-cursor-label="WORK">
+              <a class="pill-cta" href="/#home-featured" data-section-link="home-featured" data-cursor-label="WORK">
                 <span class="pill-dot"></span>
                 <span>Featured Work (${projects.length})</span>
                 <span aria-hidden="true">→</span>
+              </a>
+              <a class="hero-control-pill" href="/resume" data-route="/resume" data-cursor-label="RESUME">
+                RESUME ↗
               </a>
               <button class="hero-control-pill" id="hero-open-reel-btn" type="button" data-cursor-label="WATCH">
                 ▶ PLAY REEL
@@ -320,13 +571,60 @@ export function renderHomePage(): string {
         </div>
       </section>
 
-      <!-- CAPABILITIES CENTER-OUT WIPE BAND -->
+      <!-- CAPABILITIES CENTER-OUT WIPE BAND (5 ENGINEERING DISCIPLINES) -->
       <section id="home-capabilities" class="section">
         <div class="wipe-section-head">
-          <span class="section-eyebrow">WHAT I BUILD · HOVER OR FOCUS ROWS</span>
-          <h2 class="wipe-section-title" data-reveal>Pipeline Capabilities</h2>
+          <span class="section-eyebrow">WHAT I BUILD · FIVE ENGINEERING DISCIPLINES · HOVER OR FOCUS ROWS</span>
+          <h2 class="wipe-section-title" data-reveal>Engineering Disciplines</h2>
         </div>
         ${renderCapabilityWipeRows()}
+      </section>
+
+      <!-- ENGINEERING EVIDENCE LAB ("PROOF, NOT CLAIMS.") -->
+      <section id="evidence-lab" class="section">
+        <div class="ev-lab-head">
+          <div>
+            <span class="section-eyebrow">PROOF, NOT CLAIMS · CLICK ANY METRIC TO AUDIT METHODOLOGY &amp; CAVEATS</span>
+            <h2 class="wipe-section-title" data-reveal>Engineering Evidence Lab</h2>
+          </div>
+          <p class="ev-lab-intro">
+            Every headline number keeps its exact baseline, seed split, test count, and where synthetic or small-dataset scope ends.
+          </p>
+        </div>
+
+        <div class="ev-lab-container" data-dark-section="true" data-reveal>
+          <div class="ev-lab-tabs" role="tablist" aria-label="Audited systems in Engineering Evidence Lab">
+            ${evidenceLabEntries
+              .map(
+                (entry, idx) => `
+              <button
+                type="button"
+                class="ev-tab-btn${idx === 0 ? " is-active" : ""}"
+                role="tab"
+                id="ev-tab-${entry.id}"
+                aria-selected="${idx === 0 ? "true" : "false"}"
+                aria-controls="ev-lab-panel"
+                data-evidence-id="${entry.id}"
+                data-cursor-label="AUDIT"
+              >
+                <span class="ev-tab-metric">${escapeHtml(entry.headlineValue)}</span>
+                <strong class="ev-tab-name">${escapeHtml(entry.project)}</strong>
+                <span class="ev-tab-domain">${escapeHtml(entry.domain)}</span>
+              </button>
+            `
+              )
+              .join("")}
+          </div>
+
+          <div
+            id="ev-lab-panel"
+            class="ev-lab-panel"
+            role="tabpanel"
+            aria-labelledby="ev-tab-${evidenceLabEntries[0].id}"
+          >
+            ${renderEvidenceDetailHtml(evidenceLabEntries[0])}
+          </div>
+        </div>
       </section>
 
       <!-- GOAL INTRO + ROTATING PRESS-TO-AUDIT HONEST EVALUATION REVEAL -->
@@ -399,6 +697,44 @@ export function renderHomePage(): string {
           <span>interactive physics &amp; fluid distortion</span>
           <span class="crosshair-plus"></span>
           <span class="crosshair-plus"></span>
+        </div>
+      </section>
+
+      <!-- ENGINEERING TIMELINE (EXPERIENCE & MILESTONES) -->
+      <section id="home-timeline" class="section">
+        <div class="wipe-section-head">
+          <span class="section-eyebrow">BUILD HISTORY · EDUCATION, INTERNSHIPS &amp; SHIPPED SYSTEMS</span>
+          <h2 class="wipe-section-title" data-reveal>Engineering Timeline</h2>
+        </div>
+
+        <div class="home-timeline-list" role="list">
+          ${timelineMilestones
+            .map(
+              (m) => `
+            <article class="home-timeline-row" role="listitem" data-reveal>
+              <div class="htl-period-col">
+                <span class="htl-period">${escapeHtml(m.period)}</span>
+                <span class="htl-tag">${escapeHtml(m.tag)}</span>
+              </div>
+              <div class="htl-main-col">
+                <h3>${escapeHtml(m.title)}</h3>
+                <div class="htl-org">${escapeHtml(m.org)}</div>
+                <p>${escapeHtml(m.summary)}</p>
+              </div>
+              <div class="htl-meta-col">
+                ${m.metric ? `<span class="htl-metric">${escapeHtml(m.metric)}</span>` : ""}
+                ${
+                  m.link
+                    ? m.link.isRoute
+                      ? `<a class="htl-link" href="${m.link.href}" data-route="${m.link.href}">${escapeHtml(m.link.label)} →</a>`
+                      : `<a class="htl-link" href="${m.link.href}" target="_blank" rel="noopener noreferrer">${escapeHtml(m.link.label)}</a>`
+                    : ""
+                }
+              </div>
+            </article>
+          `
+            )
+            .join("")}
         </div>
       </section>
 
@@ -603,8 +939,8 @@ export function renderProjectDetailPage(project: ProjectItem): string {
         </div>
 
         ${
-          project.image
-            ? `<div class="project-detail-hero-card"><img src="${project.image}" alt="${escapeHtml(project.name)}" /></div>`
+          project.image || project.visualType
+            ? `<div class="project-detail-hero-card">${renderFlagshipVisual(project)}</div>`
             : ""
         }
 

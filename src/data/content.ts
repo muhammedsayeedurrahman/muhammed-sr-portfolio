@@ -9,12 +9,21 @@ export interface ArchitectureStage {
   highlight?: boolean;
 }
 
+export type ProjectVisualType =
+  | "graph-rings"
+  | "edge-fusion"
+  | "deepfake-ensemble"
+  | "imu-trajectory"
+  | "rl-dispatch";
+
 export interface ProjectItem {
   slug: string;
   name: string;
   date: string;
   dateLabel: string;
   event?: string;
+  flagshipBadge?: string;
+  visualType?: ProjectVisualType;
   stackShort: string;
   tagsLine: string;
   problem: string;
@@ -34,6 +43,47 @@ export interface ProjectItem {
   textColor: string;
   accentColor: string;
   featured?: boolean;
+}
+
+export interface EvidenceMetricBar {
+  label: string;
+  value: number;
+  max: number;
+  display: string;
+  tone: "baseline" | "accent" | "lime" | "warn";
+}
+
+export interface EvidenceLabEntry {
+  id: string;
+  slug: string;
+  project: string;
+  domain: string;
+  headlineValue: string;
+  headlineLabel: string;
+  scopeBadge: string;
+  signalFlow: {
+    input: string;
+    engine: string;
+    validation: string;
+    deployment: string;
+  };
+  methodology: string;
+  baseline: string;
+  setup: string;
+  limitations: string;
+  chartTitle: string;
+  bars: EvidenceMetricBar[];
+  externalLink?: ProjectLink;
+}
+
+export interface TimelineMilestone {
+  period: string;
+  tag: string;
+  title: string;
+  org: string;
+  summary: string;
+  metric?: string;
+  link?: { label: string; href: string; isRoute?: boolean };
 }
 
 export interface SprintItem {
@@ -114,6 +164,256 @@ export const activeDeployments: ProjectLink[] = [
   },
 ];
 
+export const evidenceLabEntries: EvidenceLabEntry[] = [
+  {
+    id: "mulecatch",
+    slug: "mulecatch",
+    project: "MuleCatch",
+    domain: "Graph Fraud Detection",
+    headlineValue: "0.929",
+    headlineLabel: "PR-AUC · hardened synthetic evaluation",
+    scopeBadge: "SYNTHETIC HARNESS · SEEDS 100–119 · 417 TESTS",
+    signalFlow: {
+      input: "Transaction events & device metadata (label columns stripped pre-ingest)",
+      engine: "20 AML rules + temporal profiling + Louvain graph communities",
+      validation: "Thresholds tuned on seeds 0–4; scored untouched on test seeds 100–119",
+      deployment: "FastAPI scoring backend backed by 417 automated tests",
+    },
+    methodology:
+      "Strict leakage-controlled harness: label fields are removed before any detector runs, thresholds are tuned exclusively on development seeds 0–4, and final PR-AUC is measured untouched across 20 hardened synthetic test datasets (seeds 100–119).",
+    baseline:
+      "20-rule deterministic AML baseline scored 0.182 PR-AUC; full 7-layer stack scored 0.867. The focused Louvain detector achieved 0.929 PR-AUC while running ~15× faster.",
+    setup:
+      "Python, FastAPI, NetworkX, Louvain, PyTorch Geometric. Verified by 417 automated backend tests covering feature hygiene, community scoring, and API invariants.",
+    limitations:
+      "Evaluated on hardened synthetic transaction graphs (seeds 100–119) rather than proprietary production bank ledgers. Self-audit caught an earlier GNN reading a label field (~70% false positives on genuine accounts) and removed it.",
+    chartTitle: "PR-AUC Comparison on Test Seeds 100–119",
+    bars: [
+      { label: "20-Rule AML Baseline", value: 0.182, max: 1, display: "0.182 PR-AUC", tone: "baseline" },
+      { label: "Full 7-Layer Pipeline", value: 0.867, max: 1, display: "0.867 PR-AUC", tone: "accent" },
+      { label: "Focused Louvain Detector (~15× faster)", value: 0.929, max: 1, display: "0.929 PR-AUC", tone: "lime" },
+    ],
+  },
+  {
+    id: "smartlease-edge",
+    slug: "smartlease-edge",
+    project: "SmartLease Edge",
+    domain: "Offline Edge AI & Multi-Modal Sensing",
+    headlineValue: "0.2145",
+    headlineLabel: "mAP50 · honest post-correction leak-free split",
+    scopeBadge: "81% OVERLAP FIXED · 8 SAFETY-GATE TESTS",
+    signalFlow: {
+      input: "Offline CameraX frames + acoustic wall-tap audio + native IR sensors",
+      engine: "On-device YOLOv8n-Seg (ONNX / PyTorch Lite) + signal fusion",
+      validation: "Caught 81% train/test overlap inflating 0.659 → rebuilt honest 0.2145 split",
+      deployment: "Offline Android app with escalate-only safety gate (8 unit tests)",
+    },
+    methodology:
+      "Pre-submission audit uncovered an 81% train/test image overlap inflating mAP50 to 0.659. Rebuilt strict leak-free splits, retrained YOLOv8n-Seg for offline Android inference, and placed a deterministic escalate-only safety gate downstream.",
+    baseline:
+      "Invalidated leaked split (0.659 mAP50) was discarded rather than published. Honest retrained baseline is 0.2145 mAP50 supplemented by acoustic tap and IR fusion.",
+    setup:
+      "Kotlin Android, CameraX, YOLOv8n-Seg ONNX, PyTorch Lite, and 8 unit tests asserting the safety gate can only escalate a defect finding and never silently suppress one.",
+    limitations:
+      "Small leak-free defect dataset caps visual mAP50 at 0.2145; uncertain detections escalate to human review rather than autonomous handover approval.",
+    chartTitle: "Self-Audit Leakage Correction (mAP50)",
+    bars: [
+      { label: "Leaked Split (81% Overlap — Rejected)", value: 0.659, max: 0.75, display: "0.659 (invalid)", tone: "warn" },
+      { label: "Leak-Free Retrained Split (Published)", value: 0.2145, max: 0.75, display: "0.2145 mAP50", tone: "lime" },
+    ],
+    externalLink: {
+      label: "GitHub Repository",
+      href: "https://github.com/muhammedsayeedurrahman/smartlease-edge-chennai",
+    },
+  },
+  {
+    id: "shadownav",
+    slug: "shadownav",
+    project: "ShadowNav",
+    domain: "GNSS-Denied Sensor Fusion",
+    headlineValue: "1.7–43×",
+    headlineLabel: "Lower position error vs naive strapdown",
+    scopeBadge: "991 SYNTHETIC OUTAGES · 161 TESTS",
+    signalFlow: {
+      input: "Smartphone-only accelerometer + gyroscope IMU streams during GNSS loss",
+      engine: "Strapdown dead-reckoning fusion + smooth GPS re-lock blending",
+      validation: "991 seeded synthetic outages; conformal prediction lifted coverage 17% → 97%",
+      deployment: "Python reference pipeline + parity-proven Kotlin Android port (161 tests)",
+    },
+    methodology:
+      "Evaluated from committed random seeds across 991 synthetic GNSS outage scenarios against naive strapdown integration, wrapped in split conformal prediction to calibrate 95% confidence bounds.",
+    baseline:
+      "Naive smartphone strapdown drifts rapidly during blackouts; initial uncalibrated uncertainty intervals delivered only 17% empirical coverage against a claimed 95% target.",
+    setup:
+      "Python + Kotlin Android parity port, committed-seed 991-outage suite, and 161 passing automated tests.",
+    limitations:
+      "Benchmarked on 991 synthetic GNSS outage profiles using committed seeds; live highway tunnel validation requires physical vehicle instrumentation.",
+    chartTitle: "Uncertainty Band Calibration (Nominal 95% Target)",
+    bars: [
+      { label: "Uncalibrated Bounds (Before)", value: 17, max: 100, display: "17% coverage", tone: "warn" },
+      { label: "Nominal Target", value: 95, max: 100, display: "95% target", tone: "baseline" },
+      { label: "Conformal Prediction (After)", value: 97, max: 100, display: "97% coverage", tone: "lime" },
+    ],
+  },
+  {
+    id: "proofyx",
+    slug: "proofyx",
+    project: "ProofyX",
+    domain: "Multimodal Deepfake Forensics",
+    headlineValue: "Zero Inflated",
+    headlineLabel: "Uncalibrated confidence boosting stripped in v2",
+    scopeBadge: "MULTIMODAL ENSEMBLE · TEAM OF 3",
+    signalFlow: {
+      input: "Image, video, and audio uploads behind authenticated FastAPI endpoints",
+      engine: "ViT + EfficientNet-B4 + DINOv2 + FFT CNN + Wav2Vec2 + Grad-CAM",
+      validation: "Audited & removed hand-tuned score inflation; in-repo eval scripts preserved",
+      deployment: "Dockerized REST API with GPU inference semaphore & graceful weight fallback",
+    },
+    methodology:
+      "Architected v2 across visual spatial/frequency backbones and Wav2Vec2 audio detection; explicitly rejected synthetic confidence calibration curves that made unbenchmarked scores look overconfident.",
+    baseline:
+      "Single-modality detectors fail on cross-generator manipulations; v2 fuses 4 vision detectors + audio + Grad-CAM attribution while degrading gracefully when optional weights are absent.",
+    setup:
+      "Python, PyTorch, FastAPI, ViT, DINOv2, Wav2Vec2, React, Docker, GPU inference semaphore.",
+    limitations:
+      "No held-out public accuracy figure is published yet; evaluation scripts exist in-repo and scores are intentionally left uninflated until reproducibly benchmarked.",
+    chartTitle: "Multimodal Detection Coverage (Active Backbones in v2)",
+    bars: [
+      { label: "Vision Spatial + Patch (ViT · EffNet-B4 · DINOv2)", value: 100, max: 100, display: "3 backbones", tone: "accent" },
+      { label: "Frequency + Audio (FFT CNN · Wav2Vec2)", value: 100, max: 100, display: "2 modalities", tone: "lime" },
+      { label: "Artificial Confidence Inflation (Removed)", value: 0, max: 100, display: "0% (stripped)", tone: "baseline" },
+    ],
+    externalLink: {
+      label: "GitHub Repository",
+      href: "https://github.com/muhammedsayeedurrahman/ai-authenticity-checker",
+    },
+  },
+  {
+    id: "mogul-logistics",
+    slug: "mogul-logistics",
+    project: "MOGUL Logistics",
+    domain: "Reinforcement Learning Simulation",
+    headlineValue: "91%",
+    headlineLabel: "Of expert performance · easy difficulty tier",
+    scopeBadge: "EASY TIER · +249% VS RANDOM · 78 TESTS",
+    signalFlow: {
+      input: "Simulated Indian freight disruption states (monsoon, customs, cargo damage)",
+      engine: "OpenEnv-compatible RL environment + per-tier PyTorch REINFORCE policy",
+      validation: "Benchmarked per tier against random and scripted expert dispatchers",
+      deployment: "Live Dockerized public sandbox on Hugging Face Spaces (78 tests)",
+    },
+    methodology:
+      "Per-tier PyTorch REINFORCE policies evaluated strictly by difficulty tier so easy-tier performance (91% of expert) is never conflated with harder multi-disruption tiers.",
+    baseline:
+      "Random triage baseline achieves ~26% normalized expert parity; REINFORCE reaches 91% of expert on the easy tier (+249% lift over random).",
+    setup:
+      "Python, PyTorch, REINFORCE, OpenEnv, Docker, Hugging Face Spaces, 78 automated tests.",
+    limitations:
+      "91% expert parity applies specifically to the easy difficulty tier in simulation; complex multi-disruption harder tiers remain an active policy-generalization target.",
+    chartTitle: "Policy Reward Parity (Easy Tier Simulation)",
+    bars: [
+      { label: "Random Baseline", value: 26, max: 100, display: "~26% parity", tone: "baseline" },
+      { label: "PyTorch REINFORCE (Easy Tier)", value: 91, max: 100, display: "91% expert", tone: "lime" },
+      { label: "Scripted Expert Heuristic", value: 100, max: 100, display: "100% ref", tone: "accent" },
+    ],
+    externalLink: {
+      label: "Live HF Spaces Demo",
+      href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space",
+    },
+  },
+  {
+    id: "explainmyxray",
+    slug: "explainmyxray",
+    project: "ExplainMyXray",
+    domain: "Medical Imaging & VLM",
+    headlineValue: "0.842",
+    headlineLabel: "Average AUC-ROC across 14 thoracic pathologies",
+    scopeBadge: "KAGGLE MEDGEMMA · TOP 20% PRIVATE LB",
+    signalFlow: {
+      input: "DICOM chest radiographs spanning 14 thoracic pathology classes",
+      engine: "DenseNet-121 + Faster R-CNN localization + Grad-CAM + MedGemma-4B",
+      validation: "0.842 mean AUC-ROC, 4.7/5.0 comprehension, Top 20% private Kaggle LB",
+      deployment: "Grounded plain-language patient explanation research prototype",
+    },
+    methodology:
+      "Multi-label classification (DenseNet-121) and spatial localization (Faster R-CNN + Grad-CAM) ground MedGemma-4B explanations directly to visual findings across 14 thoracic pathologies.",
+    baseline:
+      "Placed Top 20% on the private Kaggle MedGemma Impact Challenge leaderboard with 0.842 mean AUC-ROC vs 0.500 random classifier baseline.",
+    setup:
+      "PyTorch, DenseNet-121, MedGemma-4B, Faster R-CNN, OpenCV, DICOM.",
+    limitations:
+      "Research prototype built for the Kaggle MedGemma Impact Challenge; not clinically cleared for autonomous diagnosis and intended strictly for patient communication support.",
+    chartTitle: "Classification & Readability Benchmarks",
+    bars: [
+      { label: "Random Classifier Reference", value: 0.5, max: 1, display: "0.500 AUC", tone: "baseline" },
+      { label: "Mean AUC-ROC (14 Pathologies)", value: 0.842, max: 1, display: "0.842 AUC", tone: "lime" },
+      { label: "Patient Comprehension Rating", value: 0.94, max: 1, display: "4.7 / 5.0", tone: "accent" },
+    ],
+    externalLink: {
+      label: "GitHub Repository",
+      href: "https://github.com/muhammedsayeedurrahman/ExplainMyXray",
+    },
+  },
+];
+
+export const timelineMilestones: TimelineMilestone[] = [
+  {
+    period: "2022 – Present",
+    tag: "Education",
+    title: "B.Tech in Artificial Intelligence & Data Science",
+    org: "B.S. Abdur Rahman Crescent Institute of Science & Technology, Chennai",
+    summary:
+      "Core engineering foundation across machine learning, computer vision, NLP, probability, and software systems.",
+  },
+  {
+    period: "2023",
+    tag: "Certifications",
+    title: "ML & NLP Core Specializations",
+    org: "Google Cloud · DeepLearning.AI",
+    summary:
+      "Completed Google Cloud Machine Learning Crash Course and DeepLearning.AI Natural Language Processing Specialization.",
+  },
+  {
+    period: "Feb 2026",
+    tag: "Research & Team Build",
+    title: "ExplainMyXray & ProofyX v2 Architecture",
+    org: "Kaggle MedGemma Impact Challenge · Team of 3",
+    summary:
+      "Reached 0.842 avg AUC-ROC (Top 20% Kaggle private LB) on chest X-ray explanation and architected ProofyX v2 multimodal forensics API with zero inflated confidence scores.",
+    metric: "0.842 AUC-ROC · Top 20%",
+    link: { label: "Inspect ProofyX", href: "/projects/proofyx", isRoute: true },
+  },
+  {
+    period: "Jun – Aug 2026",
+    tag: "Hackathon Sprints",
+    title: "ISRO PS11, Meta PyTorch OpenEnv, Razorpay & Odoo",
+    org: "4 Time-Boxed Engineering Sprints",
+    summary:
+      "Shipped SAR↔Optical retrieval (ISRO), MOGUL Logistics RL simulator (91% expert on easy tier, 78 tests), ReturnGuard AI, Dayflow HRMS, and 5-language Chakravyuha (94.2% intent).",
+    metric: "91% RL Expert · Live Demo",
+    link: { label: "MOGUL RL Space ↗", href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space" },
+  },
+  {
+    period: "Jul – Oct 2026",
+    tag: "Industry Internship",
+    title: "Data Analyst & Quality Analyst Intern",
+    org: "Jaay Technology (jaay.app) · Medfits QA (realis.in)",
+    summary:
+      "Owned data analysis, QA validation, and production reliability workflows on jaay.app alongside e-commerce QA verification for realis.in.",
+    metric: "Production QA & Analytics",
+  },
+  {
+    period: "Sep – Dec 2026",
+    tag: "Flagship Systems",
+    title: "MuleCatch, SmartLease Edge, ShadowNav & BriefReady",
+    org: "ISRO SIH26168 · iQOO Hackathon · Independent Systems",
+    summary:
+      "Built leakage-controlled MuleCatch graph rings (0.929 PR-AUC, 417 tests), offline Android SmartLease Edge (0.2145 leak-free mAP50), ShadowNav IMU conformal navigation (161 tests), and BriefReady's zero-fabrication quote firewall.",
+    metric: "656+ Automated Tests",
+    link: { label: "Inspect MuleCatch", href: "/projects/mulecatch", isRoute: true },
+  },
+];
+
 export const auditNotes: AuditNote[] = [
   {
     project: "SmartLease Edge",
@@ -160,12 +460,88 @@ export const certifications = [
 
 export const projects: ProjectItem[] = [
   {
+    slug: "mulecatch",
+    name: "MuleCatch",
+    date: "2026.10",
+    dateLabel: "May – Oct 2026",
+    flagshipBadge: "LEAD FLAGSHIP",
+    visualType: "graph-rings",
+    stackShort: "FastAPI, Graphs",
+    tagsLine: "PYTHON • FASTAPI • LOUVAIN • PYTORCH GEOMETRIC • 0.929 PR-AUC",
+    headline: { value: "0.929", label: "PR-AUC, leakage-controlled · 417 tests" },
+    problem:
+      "Fraud money moves through rings: a source account, a fan-out of mules, an aggregator. Scoring accounts one at a time either misses the ring or buries analysts in alerts on genuine customers.",
+    approach:
+      "A pipeline combining 20 deterministic AML rules, behavioural and temporal profiling, device signals and Louvain graph communities behind a FastAPI backend, with a leakage-controlled evaluation harness: label fields stripped before any detector runs, thresholds tuned on seeds 0–4, every number reported on test seeds 100–119.",
+    result:
+      "PR-AUC 0.929 on a hardened synthetic scenario (20 test datasets), against 0.182 for the 20-rule baseline. That focused detector beat the full 7-layer pipeline (0.867) and ran ~15× faster. 417 backend tests.",
+    limitations:
+      "Evaluated on hardened synthetic transaction graphs (seeds 100–119) rather than proprietary bank production ledgers; GNN label-leakage bug was caught during self-audit and removed.",
+    stack: "Python, FastAPI, NetworkX, Louvain, PyTorch Geometric, React",
+    architecture: {
+      caption: "Leakage-Controlled Graph Ring Detection Pipeline",
+      stages: [
+        { label: "LEDGER STREAM", sublabel: "Label Fields Stripped Pre-Ingest" },
+        { label: "20 AML RULES", sublabel: "Temporal + Device Signals" },
+        { label: "LOUVAIN GRAPH", sublabel: "Fan-Out / Aggregator Communities", highlight: true },
+        { label: "EVAL HARNESS", sublabel: "Seeds 100–119 · 0.929 PR-AUC" },
+      ],
+    },
+    note: "Repo is private. Code and evaluation report walkthrough on request.",
+    bgColor: "#09101d",
+    textColor: "#e0e6ff",
+    accentColor: "#1a2ffb",
+    featured: true,
+  },
+  {
+    slug: "smartlease-edge",
+    name: "SmartLease Edge",
+    date: "2026.09",
+    dateLabel: "Sep 2026",
+    event: "iQOO Hackathon 2026",
+    flagshipBadge: "EDGE AI FLAGSHIP",
+    visualType: "edge-fusion",
+    stackShort: "Kotlin, ONNX",
+    tagsLine: "KOTLIN • PYTORCH LITE • CAMERAX • ONNX • IQOO HACKATHON 2026",
+    headline: { value: "0.2145", label: "mAP50 after fixing 81% overlap leak" },
+    problem:
+      "Rental property handovers rely on he-said-she-said photos. Landlords and tenants need a defect record neither side can dispute after the fact — and it has to work with no network connection during a walkthrough.",
+    approach:
+      "An offline Android app that fuses three signals per inspection: on-device computer vision (YOLOv8n-Seg) for visible defects, acoustic tap analysis for hollow-sounding tile or drywall, and native IR diagnostics for hidden moisture or wiring faults. A deterministic safety-gate module sits downstream — it can only escalate a finding, never suppress one.",
+    result:
+      "Caught an 81% train/test overlap bug before shipping (which had inflated mAP50 to 0.659), rebuilt the split, and retrained to an honest leak-free 0.2145 mAP50. Safety-gate module carries 8 unit tests asserting it never silently drops a finding.",
+    limitations:
+      "Small leak-free defect dataset yields 0.2145 mAP50 on-device; requires human review escalation for low-confidence detections rather than autonomous sign-off.",
+    stack: "Kotlin, PyTorch Lite, CameraX, ONNX, Android",
+    architecture: {
+      caption: "Offline Multi-Modal Android Inspection Pipeline",
+      stages: [
+        { label: "CAMERAX + MIC + IR", sublabel: "100% Offline Device Capture" },
+        { label: "YOLOv8n-SEG ONNX", sublabel: "On-Device Defect Segmentation", highlight: true },
+        { label: "ACOUSTIC + IR FUSION", sublabel: "Hollow Tile & Moisture Signals" },
+        { label: "SAFETY GATE", sublabel: "Escalate-Only · 8 Unit Tests" },
+      ],
+    },
+    links: [
+      {
+        label: "GitHub",
+        href: "https://github.com/muhammedsayeedurrahman/smartlease-edge-chennai",
+      },
+    ],
+    bgColor: "#0a171c",
+    textColor: "#a6ffcb",
+    accentColor: "#c1ff00",
+    featured: true,
+  },
+  {
     slug: "briefready",
     name: "BriefReady",
     date: "2026.12",
     dateLabel: "Dec 2026",
+    flagshipBadge: "PRODUCT FLAGSHIP",
     stackShort: "Next.js, Express",
     tagsLine: "NEXT.JS • EXPRESS • POSTGRESQL • SARVAM STT • ZERO-FABRICATION",
+    headline: { value: "Quote-Verified", label: "structural zero-fabrication firewall" },
     problem:
       "Freelance and agency projects rarely fail during coding; they fail during scoping. Requirements arrive as WhatsApp messages, voice notes and screenshots, and a generic LLM summariser silently fills in deadlines or deliverables the client never agreed to.",
     approach:
@@ -197,73 +573,43 @@ export const projects: ProjectItem[] = [
     featured: true,
   },
   {
-    slug: "mulecatch",
-    name: "MuleCatch",
-    date: "2026.10",
-    dateLabel: "May – Oct 2026",
-    stackShort: "FastAPI, Graphs",
-    tagsLine: "PYTHON • FASTAPI • LOUVAIN • PYTORCH GEOMETRIC • 0.929 PR-AUC",
-    headline: { value: "0.929", label: "PR-AUC, leakage-controlled" },
+    slug: "proofyx",
+    name: "ProofyX",
+    date: "2026.02",
+    dateLabel: "Feb 2026 – Now",
+    event: "Team of three · Architected v2",
+    flagshipBadge: "MULTIMODAL FLAGSHIP",
+    visualType: "deepfake-ensemble",
+    stackShort: "PyTorch, FastAPI",
+    tagsLine: "PYTORCH • VIT • DINOV2 • WAV2VEC2 • FASTAPI • DOCKER",
+    headline: { value: "5-Model v2", label: "image, video & audio forensics · zero inflated scores" },
     problem:
-      "Fraud money moves through rings: a source account, a fan-out of mules, an aggregator. Scoring accounts one at a time either misses the ring or buries analysts in alerts on genuine customers.",
+      "Manipulated media is cheap to generate and slow to check by hand, and a single detector is brittle against unseen manipulation types.",
     approach:
-      "A pipeline combining 20 deterministic AML rules, behavioural and temporal profiling, device signals and Louvain graph communities behind a FastAPI backend, with a leakage-controlled evaluation harness: label fields stripped before any detector runs, thresholds tuned on seeds 0–4, every number reported on test seeds 100–119.",
+      "A multimodal deepfake-detection REST API for images, video, and audio combining ViT, EfficientNet-B4, DINOv2, a frequency-domain CNN, Wav2Vec2 audio detection, GradCAM explanations, and a GPU inference semaphore.",
     result:
-      "PR-AUC 0.929 on a hardened synthetic scenario (20 test datasets), against 0.182 for the 20-rule baseline. That focused detector beat the full 7-layer pipeline (0.867) and ran ~15× faster. 417 backend tests.",
+      "Degrades gracefully when optional weights are absent; removed uncalibrated confidence inflation so scores reflect real model outputs.",
     limitations:
-      "Evaluated on hardened synthetic transaction graphs (seeds 100–119) rather than proprietary bank production ledgers; GNN label-leakage bug was caught during self-audit and removed.",
-    stack: "Python, FastAPI, NetworkX, Louvain, PyTorch Geometric, React",
+      "No held-out public benchmark accuracy is published yet; evaluation scripts exist in-repo and scores are intentionally left uncalibrated rather than inflated.",
+    stack: "Python, PyTorch, FastAPI, ViT, DINOv2, Wav2Vec2, React, Docker",
     architecture: {
-      caption: "Leakage-Controlled Graph Ring Detection Pipeline",
+      caption: "Multimodal Deepfake Detection Ensemble & Inference API",
       stages: [
-        { label: "LEDGER STREAM", sublabel: "Label Fields Stripped Pre-Ingest" },
-        { label: "20 AML RULES", sublabel: "Temporal + Device Signals" },
-        { label: "LOUVAIN GRAPH", sublabel: "Fan-Out / Aggregator Communities", highlight: true },
-        { label: "EVAL HARNESS", sublabel: "Seeds 100–119 · 0.929 PR-AUC" },
-      ],
-    },
-    note: "Repo is private. Code and evaluation report walkthrough on request.",
-    bgColor: "#101018",
-    textColor: "#e0e0ff",
-    accentColor: "#8832f7",
-    featured: true,
-  },
-  {
-    slug: "smartlease-edge",
-    name: "SmartLease Edge",
-    date: "2026.09",
-    dateLabel: "Sep 2026",
-    event: "iQOO Hackathon 2026",
-    stackShort: "Kotlin, ONNX",
-    tagsLine: "KOTLIN • PYTORCH LITE • CAMERAX • ONNX • IQOO HACKATHON 2026",
-    headline: { value: "0.2145", label: "mAP50 after removing data leak" },
-    problem:
-      "Rental property handovers rely on he-said-she-said photos. Landlords and tenants need a defect record neither side can dispute after the fact — and it has to work with no network connection during a walkthrough.",
-    approach:
-      "An offline Android app that fuses three signals per inspection: on-device computer vision (YOLOv8n-Seg) for visible defects, acoustic tap analysis for hollow-sounding tile or drywall, and native IR diagnostics for hidden moisture or wiring faults. A deterministic safety-gate module sits downstream — it can only escalate a finding, never suppress one.",
-    result:
-      "Caught an 81% train/test overlap bug before shipping (which had inflated mAP50 to 0.659), rebuilt the split, and retrained to an honest leak-free 0.2145 mAP50. Safety-gate module carries 8 unit tests asserting it never silently drops a finding.",
-    limitations:
-      "Small leak-free defect dataset yields 0.2145 mAP50 on-device; requires human review escalation for low-confidence detections rather than autonomous sign-off.",
-    stack: "Kotlin, PyTorch Lite, CameraX, ONNX, Android",
-    architecture: {
-      caption: "Offline Multi-Modal Android Inspection Pipeline",
-      stages: [
-        { label: "CAMERAX + MIC + IR", sublabel: "100% Offline Device Capture" },
-        { label: "YOLOv8n-SEG ONNX", sublabel: "On-Device Defect Segmentation", highlight: true },
-        { label: "ACOUSTIC + IR FUSION", sublabel: "Hollow Tile & Moisture Signals" },
-        { label: "SAFETY GATE", sublabel: "Escalate-Only · 8 Unit Tests" },
+        { label: "MEDIA INGEST", sublabel: "Image · Video · Audio + Auth" },
+        { label: "VISION ENSEMBLE", sublabel: "ViT · EfficientNet · DINOv2 · FFT", highlight: true },
+        { label: "AUDIO + GRADCAM", sublabel: "Wav2Vec2 + Visual Attribution" },
+        { label: "FUSION MLP", sublabel: "GPU Semaphore · Graceful Fallback" },
       ],
     },
     links: [
       {
         label: "GitHub",
-        href: "https://github.com/muhammedsayeedurrahman/smartlease-edge-chennai",
+        href: "https://github.com/muhammedsayeedurrahman/ai-authenticity-checker",
       },
     ],
-    bgColor: "#0d1b1e",
-    textColor: "#a6ffcb",
-    accentColor: "#c1ff00",
+    bgColor: "#11101d",
+    textColor: "#ffd166",
+    accentColor: "#1a2ffb",
     featured: true,
   },
   {
@@ -272,9 +618,11 @@ export const projects: ProjectItem[] = [
     date: "2026.09",
     dateLabel: "Sep 2026",
     event: "Smart India Hackathon 2026 — ISRO (SIH26168)",
+    flagshipBadge: "SYSTEMS FLAGSHIP",
+    visualType: "imu-trajectory",
     stackShort: "IMU, Python",
     tagsLine: "PYTHON • KOTLIN • IMU SENSOR FUSION • CONFORMAL PREDICTION • ISRO SIH",
-    headline: { value: "1.7–43×", label: "lower position error than naive strapdown" },
+    headline: { value: "1.7–43×", label: "lower position error · 17% → 97% coverage" },
     problem:
       "Vehicles lose GNSS lock in tunnels, urban canyons, and dense forest cover. Consumer dead-reckoning falls apart fast without a dedicated speed sensor — the goal was holding position using only a phone's accelerometer and gyroscope.",
     approach:
@@ -293,9 +641,9 @@ export const projects: ProjectItem[] = [
         { label: "GNSS RE-LOCK", sublabel: "Smooth Blend · 161 Tests" },
       ],
     },
-    bgColor: "#16131f",
-    textColor: "#e8c4ff",
-    accentColor: "#7e09f5",
+    bgColor: "#0e1222",
+    textColor: "#00f0ff",
+    accentColor: "#1a2ffb",
     featured: true,
   },
   {
@@ -304,6 +652,8 @@ export const projects: ProjectItem[] = [
     date: "2026.08",
     dateLabel: "Aug 2026",
     event: "Meta PyTorch OpenEnv Hackathon",
+    flagshipBadge: "LIVE RL DEMO",
+    visualType: "rl-dispatch",
     stackShort: "PyTorch, RL",
     tagsLine: "PYTHON • PYTORCH • REINFORCE • OPENENV • DOCKER • META HACKATHON",
     headline: { value: "91%", label: "of expert performance, easy tier" },
@@ -376,7 +726,6 @@ export const projects: ProjectItem[] = [
     bgColor: "#1a1118",
     textColor: "#ffd166",
     accentColor: "#ff4c41",
-    featured: true,
   },
   {
     slug: "chakravyuha",
@@ -413,42 +762,6 @@ export const projects: ProjectItem[] = [
     bgColor: "#121622",
     textColor: "#80ed99",
     accentColor: "#1a2ffb",
-  },
-  {
-    slug: "proofyx",
-    name: "ProofyX",
-    date: "2026.02",
-    dateLabel: "Feb 2026 – Now",
-    event: "Team of three · Architected v2",
-    stackShort: "PyTorch, FastAPI",
-    tagsLine: "PYTORCH • VIT • DINOV2 • WAV2VEC2 • FASTAPI • DOCKER",
-    problem:
-      "Manipulated media is cheap to generate and slow to check by hand, and a single detector is brittle against unseen manipulation types.",
-    approach:
-      "A multimodal deepfake-detection REST API for images, video, and audio combining ViT, EfficientNet-B4, DINOv2, a frequency-domain CNN, Wav2Vec2 audio detection, GradCAM explanations, and a GPU inference semaphore.",
-    result:
-      "Degrades gracefully when optional weights are absent; removed uncalibrated confidence inflation so scores reflect real model outputs.",
-    limitations:
-      "No held-out public benchmark accuracy is published yet; evaluation scripts exist in-repo and scores are intentionally left uncalibrated rather than inflated.",
-    stack: "Python, PyTorch, FastAPI, ViT, DINOv2, Wav2Vec2, React, Docker",
-    architecture: {
-      caption: "Multimodal Deepfake Detection Ensemble & Inference API",
-      stages: [
-        { label: "MEDIA INGEST", sublabel: "Image · Video · Audio + Auth" },
-        { label: "VISION ENSEMBLE", sublabel: "ViT · EfficientNet · DINOv2 · FFT", highlight: true },
-        { label: "AUDIO + GRADCAM", sublabel: "Wav2Vec2 + Visual Attribution" },
-        { label: "FUSION MLP", sublabel: "GPU Semaphore · Graceful Fallback" },
-      ],
-    },
-    links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/muhammedsayeedurrahman/ai-authenticity-checker",
-      },
-    ],
-    bgColor: "#16111c",
-    textColor: "#ff9f1c",
-    accentColor: "#ff4c41",
   },
   {
     slug: "hearback",
@@ -835,59 +1148,61 @@ export const sprints: SprintItem[] = [
 export const capabilities: CapabilityGroup[] = [
   {
     number: "01",
-    title: "SENSE",
-    note: "Getting a clean signal from cameras, inertial sensors, and medical scans.",
+    title: "APPLIED ML",
+    note: "Model development, leakage-controlled evaluation, reproducibility & deployment.",
     items: [
       {
-        name: "Medical Imaging & Vision",
-        tools: "MedGemma-4B, DenseNet-121, Faster R-CNN, YOLOv8n-Seg, OpenCV, DICOM",
-        appliedIn: ["ExplainMyXray", "SmartLease Edge", "ProofyX"],
-      },
-      {
-        name: "Sensor Fusion & Signal Processing",
-        tools: "IMU Dead-Reckoning, Conformal Prediction, Acoustic & IR Diagnostics",
-        appliedIn: ["ShadowNav", "SmartLease Edge"],
+        name: "Graph Intelligence, RL & Compliance NLP",
+        tools: "PyTorch, Scikit-learn, NetworkX, Louvain, REINFORCE, Leak-Free Eval",
+        appliedIn: ["MuleCatch", "MOGUL Logistics", "LAWTRIX"],
       },
     ],
   },
   {
     number: "02",
-    title: "PERCEIVE",
-    note: "Turning multilingual speech, messages, and documents into structured meaning.",
+    title: "VISION & EDGE AI",
+    note: "On-device inference, defect segmentation, medical imaging & multimodal forensics.",
     items: [
       {
-        name: "Voice & Multilingual NLP",
-        tools: "Whisper ASR, IndicBERT, mT5, LiveKit Agents, Rime TTS, Deepgram, Pinecone",
-        appliedIn: ["Chakravyuha", "Hearback", "BriefReady"],
+        name: "Edge Detection & Visual Attribution",
+        tools: "YOLOv8n-Seg, ONNX Runtime, PyTorch Lite, MedGemma-4B, ViT, DINOv2, Grad-CAM",
+        appliedIn: ["SmartLease Edge", "ProofyX", "ExplainMyXray"],
       },
     ],
   },
   {
     number: "03",
-    title: "COMPUTE",
-    note: "Running models where they must run: offline on Android or in closed-loop RL.",
+    title: "INTELLIGENT SYSTEMS",
+    note: "Sensor fusion, inertial dead-reckoning, conformal bounds & decision systems.",
     items: [
       {
-        name: "On-Device ML & Android",
-        tools: "Kotlin, PyTorch Lite / ExecuTorch, ONNX Runtime, CameraX",
-        appliedIn: ["SmartLease Edge", "ShadowNav"],
-      },
-      {
-        name: "Reinforcement Learning & Systems",
-        tools: "PyTorch, REINFORCE, OpenEnv, FastAPI, Next.js, Docker, PostgreSQL",
-        appliedIn: ["MOGUL Logistics", "MuleCatch", "BriefReady"],
+        name: "GNSS-Denied Navigation & Multi-Sensor Fusion",
+        tools: "IMU Dead-Reckoning, Conformal Prediction, Kotlin Android, Acoustic & IR Signals",
+        appliedIn: ["ShadowNav", "SmartLease Edge", "MOGUL Logistics"],
       },
     ],
   },
   {
     number: "04",
-    title: "VALIDATE",
-    note: "Auditing the number before anyone else does.",
+    title: "MULTIMODAL & VOICE",
+    note: "Full-duplex speech, 5-language Indic NLP, RAG retrieval & quote-grounded scoping.",
     items: [
       {
-        name: "Leakage-Aware Evaluation",
-        tools: "Leak-Free Splits, Grouped CV, Calibrated Intervals, Seeded Reproducibility",
-        appliedIn: ["MuleCatch", "SmartLease Edge", "ShadowNav"],
+        name: "Voice Agents & Multilingual Pipelines",
+        tools: "Whisper ASR, IndicBERT, mT5, LiveKit Agents, Rime TTS, Deepgram, Sarvam STT",
+        appliedIn: ["BriefReady", "Chakravyuha", "Hearback"],
+      },
+    ],
+  },
+  {
+    number: "05",
+    title: "PRODUCT & SYSTEMS",
+    note: "Typed APIs, deterministic safety gates, Dockerized serving & 656+ automated tests.",
+    items: [
+      {
+        name: "Full-Stack Architecture & Production Integration",
+        tools: "FastAPI, TypeScript, Next.js, Express, PostgreSQL, Prisma, Docker",
+        appliedIn: ["BriefReady", "MuleCatch", "ProofyX", "Dayflow HRMS"],
       },
     ],
   },
