@@ -123,11 +123,15 @@ export class MotionSystem {
         const rect = main.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width;
         const ny = (e.clientY - rect.top) / rect.height;
-        const rx = (0.5 - ny) * 2.4;
-        const ry = (nx - 0.5) * 3.0;
+        const rx = (0.5 - ny) * 2.2;
+        const ry = (nx - 0.5) * 2.6;
+        const imgX = (nx - 0.5) * -7;
+        const imgY = (ny - 0.5) * -5;
 
         main.style.setProperty("--tilt-x", `${rx.toFixed(2)}deg`);
         main.style.setProperty("--tilt-y", `${ry.toFixed(2)}deg`);
+        main.style.setProperty("--img-x", `${imgX.toFixed(1)}px`);
+        main.style.setProperty("--img-y", `${imgY.toFixed(1)}px`);
         main.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
         main.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
         main.classList.add("is-tilting");
@@ -136,6 +140,8 @@ export class MotionSystem {
       const onLeave = () => {
         main.style.setProperty("--tilt-x", "0deg");
         main.style.setProperty("--tilt-y", "0deg");
+        main.style.setProperty("--img-x", "0px");
+        main.style.setProperty("--img-y", "0px");
         main.classList.remove("is-tilting");
       };
 

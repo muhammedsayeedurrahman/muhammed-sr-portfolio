@@ -702,6 +702,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c0f",
     textColor: "#e6eaf2",
     accentColor: "#3b63f6",
+    image: "/projects/covers/shadownav-cover.webp",
     featured: true,
   },
   {
@@ -748,6 +749,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c10",
     textColor: "#d9e4ec",
     accentColor: "#3b63f6",
+    image: "/projects/covers/mogul-logistics-cover.webp",
     featured: true,
   },
   {
@@ -794,6 +796,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0c0b0d",
     textColor: "#e8dfd2",
     accentColor: "#d88a6c",
+    image: "/projects/covers/explainmyxray-cover.webp",
   },
   {
     slug: "chakravyuha",
@@ -832,6 +835,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c0e",
     textColor: "#d4e6dc",
     accentColor: "#3b63f6",
+    image: "/projects/covers/chakravyuha-cover.webp",
   },
   {
     slug: "hearback",
@@ -871,6 +875,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c0e",
     textColor: "#d6e4e2",
     accentColor: "#6b8cff",
+    image: "/projects/covers/hearback-cover.webp",
   },
   {
     slug: "lawtrix",
@@ -909,6 +914,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0c0c0e",
     textColor: "#e4e6dc",
     accentColor: "#3b63f6",
+    image: "/projects/covers/lawtrix-cover.webp",
   },
   {
     slug: "dayflow-hrms",
@@ -947,6 +953,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c0f",
     textColor: "#dce6f2",
     accentColor: "#3b63f6",
+    image: "/projects/covers/dayflow-hrms-cover.webp",
   },
   {
     slug: "aurashield",
@@ -982,6 +989,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0c0c0f",
     textColor: "#e0e2ee",
     accentColor: "#6b8cff",
+    image: "/projects/covers/aurashield-cover.webp",
   },
   {
     slug: "politrack",
@@ -1012,6 +1020,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0c0e",
     textColor: "#dce4ee",
     accentColor: "#3b63f6",
+    image: "/projects/covers/politrack-cover.webp",
   },
   {
     slug: "returnguard-ai",
@@ -1045,6 +1054,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0d0b0c",
     textColor: "#ebd7d2",
     accentColor: "#d88a6c",
+    image: "/projects/covers/returnguard-ai-cover.webp",
   },
   {
     slug: "smartroute",
@@ -1074,6 +1084,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0d0d",
     textColor: "#d4e6e0",
     accentColor: "#6b8cff",
+    image: "/projects/covers/smartroute-cover.webp",
   },
   {
     slug: "blindspot",
@@ -1103,6 +1114,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0c0b0d",
     textColor: "#ebe0d0",
     accentColor: "#d88a6c",
+    image: "/projects/covers/blindspot-cover.webp",
   },
   {
     slug: "realis-nutrition",
@@ -1132,6 +1144,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0b0d0c",
     textColor: "#d8e6dc",
     accentColor: "#7dd3a8",
+    image: "/projects/covers/realis-nutrition-cover.webp",
   },
   {
     slug: "solar-guide",
@@ -1160,6 +1173,7 @@ export const projects: ProjectItem[] = [
     bgColor: "#0d0c0a",
     textColor: "#ebe2cc",
     accentColor: "#d8a24a",
+    image: "/projects/covers/solar-guide-cover.webp",
   },
 ];
 

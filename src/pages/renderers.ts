@@ -21,13 +21,16 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-function renderFlagshipVisual(p: ProjectItem): string {
+function renderFlagshipVisual(p: ProjectItem, eager = false): string {
   if (p.image) {
     const isCoverArt = p.image.startsWith("/projects/covers/");
     const altText = isCoverArt
       ? `${p.name} — cinematic cover artwork`
       : `${p.name} — project visual`;
-    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async" />`;
+    const loadAttrs = eager
+      ? 'loading="eager" fetchpriority="high" decoding="async"'
+      : 'loading="lazy" decoding="async"';
+    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(altText)}" width="1600" height="900" sizes="(max-width: 980px) 100vw, 50vw" ${loadAttrs} />`;
   }
 
   switch (p.visualType) {
@@ -198,8 +201,8 @@ function renderFlagshipVisual(p: ProjectItem): string {
   }
 }
 
-function renderProjectCard(p: ProjectItem): string {
-  const visual = renderFlagshipVisual(p);
+function renderProjectCard(p: ProjectItem, index = 0, eagerCount = 0): string {
+  const visual = renderFlagshipVisual(p, index < eagerCount);
   const summaryText = p.problem.split(". ")[0] + (p.problem.includes(". ") ? "." : "");
 
   return `
@@ -566,7 +569,7 @@ export function renderHomePage(): string {
         </div>
 
         <div class="project-list">
-          ${featured.map(renderProjectCard).join("")}
+          ${featured.map((p, idx) => renderProjectCard(p, idx, 0)).join("")}
         </div>
 
         <div class="featured-cta-wrap">
@@ -870,7 +873,7 @@ export function renderProjectsPage(): string {
         </div>
 
         <div class="project-list">
-          ${projects.map(renderProjectCard).join("")}
+          ${projects.map((p, idx) => renderProjectCard(p, idx, 2)).join("")}
         </div>
       </section>
 
@@ -945,7 +948,7 @@ export function renderProjectDetailPage(project: ProjectItem): string {
         ${
           project.image || project.visualType
             ? `<div class="project-detail-hero-card project-detail-cover-wrap">
-                <div class="project-detail-cover-stage">${renderFlagshipVisual(project)}</div>
+                <div class="project-detail-cover-stage">${renderFlagshipVisual(project, true)}</div>
                 ${
                   project.image?.startsWith("/projects/covers/")
                     ? `<div class="project-detail-cover-note">Visual cover artwork · All metrics, architecture, and artifacts below come from verified project evaluation.</div>`
