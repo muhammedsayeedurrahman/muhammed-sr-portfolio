@@ -40,19 +40,19 @@ export function initTargetCursor(): TargetCursorHandle | null {
 
   const settings = {
     targetSelector:
-      'a, button, [role="button"], input, textarea, .project-item, .cursor-target',
+      'a, button, [role="button"], input, textarea, .project-item, .wipe-row, .cursor-target',
     cursorColor: "#00f0ff",
     cursorColorOnTarget: "#c1ff00",
-    spinDuration: 2.5,
-    hoverDuration: 0.22,
+    spinDuration: 2.2,
+    hoverDuration: 0.2,
     parallaxOn: true,
     hideDefaultCursor: true,
-    size: 32,
-    cornerSize: 10,
+    size: 36,
+    cornerSize: 11,
     thickness: 2,
-    padding: 6,
+    padding: 7,
     matchRadius: true,
-    dotSize: 4,
+    dotSize: 5,
     blendMode: "difference",
     showLabel: true,
     clickEffect: true,
@@ -139,18 +139,22 @@ export function initTargetCursor(): TargetCursorHandle | null {
     if (target && !target.isConnected) lockOn(null);
     const rect = target ? target.getBoundingClientRect() : null;
     const locked = !!rect && pointer.inside;
-    const snapW = 4.6 / settings.hoverDuration;
+    const snapW = 5.0 / settings.hoverDuration;
     const snapK = snapW * snapW;
-    const snapC = 2 * 0.62 * snapW;
+    const snapC = 2 * 0.56 * snapW;
 
-    stepSpring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
+    stepSpring(presence, pointer.inside ? 1 : 0, 280, 32, dt);
     stepSpring(lock, locked ? 1 : 0, snapK, 2 * snapW, dt);
-    stepSpring(press, pointer.pressed && settings.clickEffect ? 1 : 0, 900, 40, dt);
+    stepSpring(press, pointer.pressed && settings.clickEffect ? 1 : 0, 950, 38, dt);
+
+    // Velocity-reactive idle bracket expansion for tactile momentum feel
+    const velMag = Math.hypot(centerX.v, centerY.v);
+    const speedBloom = locked ? 0 : Math.min(12, velMag * 0.006);
 
     let goalX = pointer.x;
     let goalY = pointer.y;
-    let goalW = settings.size / 2;
-    let goalH = settings.size / 2;
+    let goalW = settings.size / 2 + speedBloom;
+    let goalH = settings.size / 2 + speedBloom;
     let goalR = Math.min(2, settings.cornerSize / 4);
 
     if (locked && rect) {
@@ -178,8 +182,8 @@ export function initTargetCursor(): TargetCursorHandle | null {
       pointer.seen = pointer.inside;
     }
 
-    const follow = locked ? snapK : 2200;
-    const followC = locked ? snapC : 2 * Math.sqrt(2200);
+    const follow = locked ? snapK : 960;
+    const followC = locked ? snapC : 2 * 0.78 * Math.sqrt(960);
     stepSpring(centerX, goalX, follow, followC, dt);
     stepSpring(centerY, goalY, follow, followC, dt);
     stepSpring(halfW, goalW, snapK, snapC, dt);

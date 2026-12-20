@@ -762,6 +762,8 @@ body.theme-dark #scroll-indicator-bar {
   display: flex;
   flex-direction: column;
   gap: 20px;
+  transform: translate3d(0, var(--hero-parallax, 0px), 0);
+  will-change: transform;
 }
 
 .hero-copy-block {
