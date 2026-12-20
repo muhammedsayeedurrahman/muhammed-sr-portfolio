@@ -41,19 +41,21 @@ export function initTargetCursor(): TargetCursorHandle | null {
   const settings = {
     targetSelector:
       'a, button, [role="button"], input, textarea, .project-item, .wipe-row, .cursor-target',
-    cursorColor: "#00f0ff",
-    cursorColorOnTarget: "#c1ff00",
-    spinDuration: 2.2,
-    hoverDuration: 0.2,
+    // Subtle, cohesive tonal palettes for light (#f0f1fa) and dark (#040a13) surfaces
+    lightIdleRgb: [92, 108, 148] as const,
+    lightHoverRgb: [38, 68, 235] as const,
+    darkIdleRgb: [190, 206, 238] as const,
+    darkHoverRgb: [132, 192, 255] as const,
+    spinDuration: 2.8,
+    hoverDuration: 0.24,
     parallaxOn: true,
     hideDefaultCursor: true,
-    size: 36,
-    cornerSize: 11,
-    thickness: 2,
+    size: 32,
+    cornerSize: 9,
+    thickness: 1.5,
     padding: 7,
     matchRadius: true,
-    dotSize: 5,
-    blendMode: "difference",
+    dotSize: 4.5,
     showLabel: true,
     clickEffect: true,
   };
@@ -66,7 +68,6 @@ export function initTargetCursor(): TargetCursorHandle | null {
 
   const root = document.createElement("div");
   root.className = "target-cursor";
-  root.style.mixBlendMode = settings.blendMode;
   root.style.opacity = "0";
   root.setAttribute("aria-hidden", "true");
 
@@ -106,6 +107,20 @@ export function initTargetCursor(): TargetCursorHandle | null {
   let last = 0;
   let lastLabel = "";
   let lastColor = "";
+  let colorBlend = 0; // smooth hover color interpolation (0 = idle, 1 = hovered)
+  let darkBlend = 1;  // smooth surface luminance adaptation (0 = light bg, 1 = dark bg)
+
+  const isOverDarkSurface = (el: Element | null): boolean => {
+    if (document.body.classList.contains("menu-open")) return true;
+    if (el?.closest('[data-dark-section="true"], #reel-modal.is-open, .project-item-main, .audit-note-card, .audit-press-btn, #active-deployments-hud, #header-menu-github-card, #scroll-nav-section, #header-right-talk-btn, #footer-bottom-up')) {
+      return true;
+    }
+    if (document.body.classList.contains("is-project-detail")) {
+      const details = document.getElementById("project-details");
+      if (details && details.getBoundingClientRect().bottom > pointer.y) return true;
+    }
+    return false;
+  };
 
   const hideCursor = () => {
     const rule =
@@ -249,24 +264,49 @@ export function initTargetCursor(): TargetCursorHandle | null {
     ).toFixed(2)}px)`;
     label.style.opacity = shown.toFixed(3);
 
-    const mix = Math.round(Math.max(0, Math.min(1, lock.x)) * 100);
-    const color = mix
-      ? `color-mix(in oklab, ${settings.cursorColorOnTarget} ${mix}%, ${settings.cursorColor})`
-      : settings.cursorColor;
+    // Smoothly interpolate hover tint & dark/light surface luminance (gentle ~350ms feel)
+    const underNode = document.elementFromPoint(pointer.x, pointer.y);
+    const targetDark = isOverDarkSurface(underNode) ? 1 : 0;
+    const colorEase = 1 - Math.exp(-dt * 6.5);
+    colorBlend += ((locked ? 1 : 0) - colorBlend) * colorEase;
+    darkBlend += (targetDark - darkBlend) * colorEase;
+
+    const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+    const lr = lerp(settings.lightIdleRgb[0], settings.lightHoverRgb[0], colorBlend);
+    const lg = lerp(settings.lightIdleRgb[1], settings.lightHoverRgb[1], colorBlend);
+    const lb = lerp(settings.lightIdleRgb[2], settings.lightHoverRgb[2], colorBlend);
+
+    const dr = lerp(settings.darkIdleRgb[0], settings.darkHoverRgb[0], colorBlend);
+    const dg = lerp(settings.darkIdleRgb[1], settings.darkHoverRgb[1], colorBlend);
+    const db = lerp(settings.darkIdleRgb[2], settings.darkHoverRgb[2], colorBlend);
+
+    const rCh = Math.round(lerp(lr, dr, darkBlend));
+    const gCh = Math.round(lerp(lg, dg, darkBlend));
+    const bCh = Math.round(lerp(lb, db, darkBlend));
+    const alpha = lerp(0.68, 0.92, colorBlend);
+
+    const color = `rgba(${rCh}, ${gCh}, ${bCh}, ${alpha.toFixed(2)})`;
     if (color !== lastColor) {
       root.style.setProperty("--target-cursor-color", color);
+      root.style.setProperty("--target-cursor-label-color", `rgb(${rCh}, ${gCh}, ${bCh})`);
       lastColor = color;
     }
     root.style.opacity = Math.max(0, Math.min(1, presence.x)).toFixed(3);
+
+    const colorSettling =
+      Math.abs((locked ? 1 : 0) - colorBlend) > 0.008 ||
+      Math.abs(targetDark - darkBlend) > 0.008;
 
     const resting =
       !pointer.inside &&
       presence.x < 0.002 &&
       Math.abs(presence.v) < 0.002 &&
       Math.abs(lock.x) < 0.002 &&
-      Math.abs(press.x) < 0.002;
+      Math.abs(press.x) < 0.002 &&
+      !colorSettling;
     const spinning = pointer.inside && !locked && spinSpeed > 0.0001;
     const moving =
+      colorSettling ||
       Math.abs(centerX.v) +
         Math.abs(centerY.v) +
         Math.abs(halfW.v) +

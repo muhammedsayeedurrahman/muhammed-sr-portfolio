@@ -11,7 +11,7 @@
   left: 0;
   box-sizing: border-box;
   border-style: solid;
-  border-color: var(--target-cursor-color, #00f0ff);
+  border-color: var(--target-cursor-color, rgba(95, 118, 178, 0.78));
   transform-origin: 0 0;
   will-change: transform;
 }
@@ -21,7 +21,7 @@
   top: 0;
   left: 0;
   border-radius: 50%;
-  background: var(--target-cursor-color, #00f0ff);
+  background: var(--target-cursor-color, rgba(95, 118, 178, 0.78));
   will-change: transform;
 }
 
@@ -29,11 +29,11 @@
   position: absolute;
   top: 0;
   left: 0;
-  color: var(--target-cursor-color, #00f0ff);
+  color: var(--target-cursor-label-color, #2b47d6);
   font-family: "IBM Plex Mono", monospace;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   line-height: 1;
   white-space: nowrap;

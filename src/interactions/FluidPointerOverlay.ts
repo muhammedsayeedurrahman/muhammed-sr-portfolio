@@ -22,9 +22,9 @@ interface ClickRipple {
 }
 
 const STRANDS = [
-  { offset: -5.5, color: "rgba(0, 240, 255, ", widthScale: 1.0, phase: 0 },
-  { offset: 0, color: "rgba(26, 47, 251, ", widthScale: 1.35, phase: 2.1 },
-  { offset: 5.5, color: "rgba(136, 50, 247, ", widthScale: 0.85, phase: 4.2 },
+  { offset: -3.5, color: "rgba(110, 185, 255, ", widthScale: 0.72, phase: 0 },
+  { offset: 0, color: "rgba(56, 94, 245, ", widthScale: 0.92, phase: 2.1 },
+  { offset: 3.5, color: "rgba(145, 162, 240, ", widthScale: 0.6, phase: 4.2 },
 ];
 
 export class FluidPointerOverlay {
@@ -198,12 +198,12 @@ export class FluidPointerOverlay {
           const mx1 = (p1.x + p2.x) * 0.5 + nx * sep;
           const my1 = (p1.y + p2.y) * 0.5 + ny * sep;
 
-          const width = Math.max(1.2, life * 11.5 * strand.widthScale * speedFactor);
-          const alpha = Math.min(0.46, life * life * 0.48);
+          const width = Math.max(1.0, life * 7.2 * strand.widthScale * speedFactor);
+          const alpha = Math.min(0.22, life * life * 0.24);
 
           // Soft outer chromatic glow
-          ctx.strokeStyle = `${strand.color}${(alpha * 0.32).toFixed(3)})`;
-          ctx.lineWidth = width * 2.4;
+          ctx.strokeStyle = `${strand.color}${(alpha * 0.26).toFixed(3)})`;
+          ctx.lineWidth = width * 2.1;
           ctx.beginPath();
           ctx.moveTo(mx0, my0);
           ctx.quadraticCurveTo(cx, cy, mx1, my1);
@@ -220,17 +220,17 @@ export class FluidPointerOverlay {
       }
     }
 
-    // Draw crisp tactile click shockwave ripples
+    // Draw subtle tactile click ripple
     for (let i = this.ripples.length - 1; i >= 0; i--) {
       const r = this.ripples[i];
-      r.radius += (r.maxRadius - r.radius) * (1 - Math.exp(-dt * 11));
-      r.alpha -= dt * 2.1;
+      r.radius += (r.maxRadius - r.radius) * (1 - Math.exp(-dt * 9.5));
+      r.alpha -= dt * 2.2;
       if (r.alpha <= 0.01) {
         this.ripples.splice(i, 1);
         continue;
       }
-      ctx.strokeStyle = `rgba(0, 240, 255, ${r.alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = `rgba(96, 152, 255, ${(r.alpha * 0.45).toFixed(3)})`;
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.arc(r.x, r.y, r.radius, 0, Math.PI * 2);
       ctx.stroke();
