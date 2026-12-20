@@ -96,13 +96,13 @@ const FOCUSABLE =
 let lastFocusedBeforeOverlay: HTMLElement | null = null;
 let activeTrapContainer: HTMLElement | null = null;
 
-function activateFocusTrap(container: HTMLElement): void {
+function activateFocusTrap(container: HTMLElement, initialFocus?: HTMLElement | null): void {
   lastFocusedBeforeOverlay =
     document.activeElement instanceof HTMLElement ? document.activeElement : null;
   activeTrapContainer = container;
   pageContainer.setAttribute("inert", "");
-  const first = container.querySelector<HTMLElement>(FOCUSABLE);
-  window.setTimeout(() => first?.focus(), 20);
+  const target = initialFocus || container.querySelector<HTMLElement>(FOCUSABLE);
+  window.setTimeout(() => target?.focus(), 20);
 }
 
 function releaseFocusTrap(): void {
@@ -408,14 +408,40 @@ function updateSeoMeta(
   if (canonicalEl) canonicalEl.href = canonicalUrl;
 }
 
+// Live hover preview readout in the left editorial column of the menu overlay
+const menuPreviewNum = document.querySelector<HTMLElement>(".menu-preview-num");
+const menuPreviewDesc = document.querySelector<HTMLElement>(".menu-preview-desc");
+const menuNavLinks = Array.from(
+  document.querySelectorAll<HTMLElement>("#header-menu-links .header-menu-link")
+);
+
+function setMenuPreviewFromLink(link: HTMLElement | null): void {
+  if (!link) return;
+  if (menuPreviewNum && link.dataset.menuNum) menuPreviewNum.textContent = link.dataset.menuNum;
+  if (menuPreviewDesc && link.dataset.menuDesc) menuPreviewDesc.textContent = link.dataset.menuDesc;
+}
+
+menuNavLinks.forEach((link) => {
+  const updatePreview = () => setMenuPreviewFromLink(link);
+  link.addEventListener("pointerenter", updatePreview);
+  link.addEventListener("focus", updatePreview);
+});
+
 function setMenuOpen(open: boolean): void {
   const wasOpen = document.body.classList.contains("menu-open");
   if (wasOpen === open) return;
   document.body.classList.toggle("menu-open", open);
   menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.dataset.cursorLabel = open ? "CLOSE" : "MENU";
   menuEl.setAttribute("aria-hidden", String(!open));
+  const activeLink =
+    menuNavLinks.find((link) => link.classList.contains("is-active")) || menuNavLinks[0] || null;
   if (open) {
-    activateFocusTrap(menuPanel);
+    setMenuPreviewFromLink(activeLink);
+  }
+  updateScrollState();
+  if (open) {
+    activateFocusTrap(menuPanel, activeLink);
   } else {
     releaseFocusTrap();
   }

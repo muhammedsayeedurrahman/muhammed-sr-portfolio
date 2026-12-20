@@ -94,95 +94,143 @@
           </div>
         </div>
 
-        <!-- Electric-blue Menu Overlay Drawer -->
+        <!-- Atmospheric Glass 2-Column Menu Overlay -->
         <nav id="header-menu" aria-label="Primary navigation" aria-hidden="true">
-          <div id="header-menu-backdrop"></div>
-          <div id="header-menu-panel" role="dialog" aria-modal="true" aria-label="Site navigation">
-            <div id="header-menu-links">
-              <a class="header-menu-link" href="/" data-route="/">
-                <span class="link-inner">
-                  <span class="link-text">Home</span>
-                  <span class="link-text-clone" aria-hidden="true">Home</span>
-                </span>
-                <span class="link-indicator"></span>
-                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
-                </svg>
-              </a>
-              <a class="header-menu-link" href="/about" data-route="/about">
-                <span class="link-inner">
-                  <span class="link-text">About</span>
-                  <span class="link-text-clone" aria-hidden="true">About</span>
-                </span>
-                <span class="link-indicator"></span>
-                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
-                </svg>
-              </a>
-              <a class="header-menu-link" href="/projects" data-route="/projects">
-                <span class="link-inner">
-                  <span class="link-text">Projects</span>
-                  <span class="link-text-clone" aria-hidden="true">Projects</span>
-                </span>
-                <span class="link-indicator"></span>
-                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
-                </svg>
-              </a>
-              <a class="header-menu-link" href="/resume" data-route="/resume">
-                <span class="link-inner">
-                  <span class="link-text">Resume</span>
-                  <span class="link-text-clone" aria-hidden="true">Resume</span>
-                </span>
-                <span class="link-indicator"></span>
-                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0-4-4m4 4 4-4m-9 7h10" />
-                </svg>
-              </a>
-              <button class="header-menu-link" type="button" data-scroll-to="footer-section">
-                <span class="link-inner">
-                  <span class="link-text">Contact</span>
-                  <span class="link-text-clone" aria-hidden="true">Contact</span>
-                </span>
-                <span class="link-indicator"></span>
-                <svg class="link-arrow" width="22" height="22" viewBox="0 0 24 24" fill="none">
-                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
-                </svg>
-              </button>
-            </div>
-
-            <div class="header-menu-actions-row">
-              <button
-                id="header-menu-copy-email"
-                class="menu-utility-card"
-                type="button"
-                data-copy-text="muhammedsayeedurrahman@gmail.com"
-                data-copy-label="EMAIL COPIED TO CLIPBOARD"
-              >
-                <span>Copy Email</span>
-                <span aria-hidden="true">⧉</span>
-              </button>
-              <button
-                id="header-menu-copy-url"
-                class="menu-utility-card"
-                type="button"
-                data-copy-text="https://muhammed-sr-portfolio.vercel.app"
-                data-copy-label="PORTFOLIO LINK COPIED"
-              >
-                <span>Copy Link</span>
-                <span aria-hidden="true">↗</span>
-              </button>
-            </div>
-
-            <a id="header-menu-github-card" href="https://github.com/muhammedsayeedurrahman" target="_blank" rel="noopener noreferrer">
-              <div class="gh-card-left">
-                <span class="gh-badge">GH</span>
-                <span>GitHub</span>
+          <div id="header-menu-backdrop">
+            <div class="menu-backdrop-grid" aria-hidden="true"></div>
+          </div>
+          <div id="header-menu-layout">
+            <!-- Left Editorial Context Column (Desktop) -->
+            <div id="header-menu-editorial" aria-hidden="false">
+              <div class="menu-status-pill">
+                <span class="hud-live-dot" aria-hidden="true"></span>
+                <span>APPLIED AI &amp; SYSTEMS · CHENNAI, INDIA</span>
               </div>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 20 20 4m0 0v14.096M20 4H5.904" />
-              </svg>
-            </a>
+
+              <div class="menu-editorial-statement">
+                Deployed ML &amp; systems engineering—measured honestly, reproducible by design.
+              </div>
+
+              <div id="menu-hover-preview" class="menu-hover-preview" aria-live="polite">
+                <span class="menu-preview-num">01</span>
+                <span class="menu-preview-desc">Cinematic hero, featured work &amp; interactive 3D showcase</span>
+              </div>
+
+              <div class="menu-editorial-footer">
+                <div class="menu-editorial-group">
+                  <span class="menu-editorial-label">LIVE DEPLOYMENTS</span>
+                  <div class="menu-editorial-links">
+                    <a href="https://muhammedsayeedurrahman-mogul-logistics.hf.space" target="_blank" rel="noopener noreferrer">MOGUL RL ↗</a>
+                    <a href="https://realis.in" target="_blank" rel="noopener noreferrer">Realis ↗</a>
+                    <a href="https://solarguide.vercel.app" target="_blank" rel="noopener noreferrer">Solar Guide ↗</a>
+                  </div>
+                </div>
+                <div class="menu-editorial-group">
+                  <span class="menu-editorial-label">CONNECT</span>
+                  <div class="menu-editorial-links">
+                    <a href="mailto:muhammedsayeedurrahman@gmail.com">muhammedsayeedurrahman@gmail.com</a>
+                    <a href="https://www.linkedin.com/in/muhammed-sayeedur-rahman-439389324" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Interactive Navigation Column -->
+            <div id="header-menu-panel" role="dialog" aria-modal="true" aria-label="Site navigation">
+              <div id="header-menu-links">
+                <a class="header-menu-link" href="/" data-route="/" data-menu-num="01" data-menu-desc="Cinematic hero, featured work &amp; interactive 3D showcase">
+                  <span class="menu-link-num">01</span>
+                  <span class="link-inner">
+                    <span class="link-text">Home</span>
+                    <span class="link-text-clone" aria-hidden="true">Home</span>
+                  </span>
+                  <span class="link-indicator"></span>
+                  <svg class="link-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                  </svg>
+                </a>
+                <a class="header-menu-link" href="/about" data-route="/about" data-menu-num="02" data-menu-desc="Capabilities, internships, certifications &amp; 7 hackathon builds">
+                  <span class="menu-link-num">02</span>
+                  <span class="link-inner">
+                    <span class="link-text">About</span>
+                    <span class="link-text-clone" aria-hidden="true">About</span>
+                  </span>
+                  <span class="link-indicator"></span>
+                  <svg class="link-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                  </svg>
+                </a>
+                <a class="header-menu-link" href="/projects" data-route="/projects" data-menu-num="03" data-menu-desc="All 18 case studies with system architecture &amp; honest caveats">
+                  <span class="menu-link-num">03</span>
+                  <span class="link-inner">
+                    <span class="link-text">Projects <sup class="menu-count">18</sup></span>
+                    <span class="link-text-clone" aria-hidden="true">Projects <sup class="menu-count">18</sup></span>
+                  </span>
+                  <span class="link-indicator"></span>
+                  <svg class="link-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                  </svg>
+                </a>
+                <a class="header-menu-link" href="/resume" data-route="/resume" data-menu-num="04" data-menu-desc="Embedded PDF viewer &amp; direct download of curriculum vitae">
+                  <span class="menu-link-num">04</span>
+                  <span class="link-inner">
+                    <span class="link-text">Resume</span>
+                    <span class="link-text-clone" aria-hidden="true">Resume</span>
+                  </span>
+                  <span class="link-indicator"></span>
+                  <svg class="link-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v12m0 0-4-4m4 4 4-4m-9 7h10" />
+                  </svg>
+                </a>
+                <button class="header-menu-link" type="button" data-scroll-to="footer-section" data-menu-num="05" data-menu-desc="Direct email, GitHub, LinkedIn &amp; collaboration inquiries">
+                  <span class="menu-link-num">05</span>
+                  <span class="link-inner">
+                    <span class="link-text">Contact</span>
+                    <span class="link-text-clone" aria-hidden="true">Contact</span>
+                  </span>
+                  <span class="link-indicator"></span>
+                  <svg class="link-arrow" width="20" height="20" viewBox="0 0 24 24" fill="none">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.515 12h16.97m0 0L13.01 4.525M20.485 12l-7.475 7.476" />
+                  </svg>
+                </button>
+              </div>
+
+              <div class="header-menu-actions-row">
+                <button
+                  id="header-menu-copy-email"
+                  class="menu-utility-card"
+                  type="button"
+                  data-copy-text="muhammedsayeedurrahman@gmail.com"
+                  data-copy-label="EMAIL COPIED TO CLIPBOARD"
+                >
+                  <span>Copy Email</span>
+                  <span aria-hidden="true">⧉</span>
+                </button>
+                <button
+                  id="header-menu-copy-url"
+                  class="menu-utility-card"
+                  type="button"
+                  data-copy-text="https://muhammed-sr-portfolio.vercel.app"
+                  data-copy-label="PORTFOLIO LINK COPIED"
+                >
+                  <span>Copy Link</span>
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </div>
+
+              <a id="header-menu-github-card" href="https://github.com/muhammedsayeedurrahman" target="_blank" rel="noopener noreferrer">
+                <div class="gh-card-left">
+                  <span class="gh-badge">GH</span>
+                  <div class="gh-card-text">
+                    <strong>GitHub</strong>
+                    <span>@muhammedsayeedurrahman</span>
+                  </div>
+                </div>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.75" d="M4 20 20 4m0 0v14.096M20 4H5.904" />
+                </svg>
+              </a>
+            </div>
           </div>
         </nav>
       </header>
