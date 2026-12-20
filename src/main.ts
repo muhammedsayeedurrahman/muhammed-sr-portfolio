@@ -4,8 +4,8 @@ import { initTargetCursor } from "./cursor/TargetCursor";
 import { RibbonCanvas } from "./webgl/RibbonCanvas";
 import { AmbientAudio } from "./audio/AmbientAudio";
 import { MotionSystem } from "./interactions/MotionSystem";
-import { FluidPointerOverlay } from "./interactions/FluidPointerOverlay";
 import { SmoothScroll } from "./interactions/SmoothScroll";
+import { mountMuleCatchExplorer } from "./interactions/MuleCatchExplorer";
 import { profile, projects } from "./data/content";
 import {
   renderHomePage,
@@ -21,7 +21,6 @@ import type { SiteThemeMode } from "./webgl/HomeBalloonsScene";
 
 const pageContainer = document.getElementById("page-container") as HTMLElement;
 const canvas = document.getElementById("canvas") as HTMLCanvasElement;
-const fluidTrailCanvas = document.getElementById("fluid-trail-canvas") as HTMLCanvasElement;
 const transitionOverlay = document.getElementById("transition-overlay") as HTMLElement;
 const scrollBar = document.getElementById("scroll-indicator-bar") as HTMLElement;
 const appLoader = document.getElementById("app-loader") as HTMLElement;
@@ -157,7 +156,6 @@ if (themeHoldBtn) {
 
 // Boot core non-WebGL subsystems immediately (keeps initial JS bundle lean!)
 initTargetCursor();
-new FluidPointerOverlay(fluidTrailCanvas);
 const smoothScroll = new SmoothScroll();
 const ribbon = new RibbonCanvas();
 const motion = new MotionSystem();
@@ -426,7 +424,7 @@ function startReelCanvas(): void {
     const h = rc.height;
     ctx.clearRect(0, 0, w, h);
 
-    ctx.strokeStyle = "rgba(26, 47, 251, 0.28)";
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.045)";
     ctx.lineWidth = 1;
     const step = 42;
     const offset = (t * 24) % step;
@@ -447,10 +445,10 @@ function startReelCanvas(): void {
       ctx.beginPath();
       ctx.strokeStyle =
         k === 0
-          ? "rgba(0, 240, 255, 0.55)"
+          ? "rgba(154, 178, 228, 0.42)"
           : k === 1
-            ? "rgba(26, 47, 251, 0.65)"
-            : "rgba(193, 255, 0, 0.35)";
+            ? "rgba(232, 234, 240, 0.24)"
+            : "rgba(125, 211, 168, 0.26)";
       ctx.lineWidth = 2;
       for (let x = 0; x <= w; x += 8) {
         const y =
@@ -791,6 +789,9 @@ function mountRoute(pathname: string, scrollTargetId?: string): void {
       document.documentElement.style.setProperty("--project-details-bg", proj.bgColor);
       document.documentElement.style.setProperty("--project-details-accent", proj.textColor);
       pageContainer.innerHTML = renderProjectDetailPage(proj);
+      if (proj.slug === "mulecatch") {
+        mountMuleCatchExplorer();
+      }
       setWebGLStage("none");
       setActiveDirectNav("home-featured");
       updateSeoMeta(

@@ -16,6 +16,12 @@ export type ProjectVisualType =
   | "imu-trajectory"
   | "rl-dispatch";
 
+export interface ProjectGalleryItem {
+  src: string;
+  caption: string;
+  darkBg?: boolean;
+}
+
 export interface ProjectItem {
   slug: string;
   name: string;
@@ -26,6 +32,7 @@ export interface ProjectItem {
   visualType?: ProjectVisualType;
   stackShort: string;
   tagsLine: string;
+  contribution: string;
   problem: string;
   approach: string;
   result: string;
@@ -39,6 +46,7 @@ export interface ProjectItem {
   note?: string;
   headline?: { value: string; label: string };
   image?: string;
+  gallery?: ProjectGalleryItem[];
   bgColor: string;
   textColor: string;
   accentColor: string;
@@ -384,12 +392,22 @@ export const timelineMilestones: TimelineMilestone[] = [
     link: { label: "Inspect ProofyX", href: "/projects/proofyx", isRoute: true },
   },
   {
+    period: "2026",
+    tag: "Industry QA",
+    title: "E-Commerce Platform QA Tester",
+    org: "Medfits (realis.in)",
+    summary:
+      "Executed end-to-end e-commerce QA testing on realis.in across product catalog, cart, and shopper checkout workflows.",
+    metric: "Production QA · realis.in",
+    link: { label: "realis.in ↗", href: "https://realis.in" },
+  },
+  {
     period: "Jun – Aug 2026",
     tag: "Hackathon Sprints",
     title: "ISRO PS11, Meta PyTorch OpenEnv, Razorpay & Odoo",
-    org: "4 Time-Boxed Engineering Sprints",
+    org: "4 Time-Boxed Team Engineering Sprints",
     summary:
-      "Shipped SAR↔Optical retrieval (ISRO), MOGUL Logistics RL simulator (91% expert on easy tier, 78 tests), ReturnGuard AI, Dayflow HRMS, and 5-language Chakravyuha (94.2% intent).",
+      "Shipped SAR↔Optical retrieval (ISRO PS11), MOGUL Logistics RL simulator (91% expert on easy tier, 78 tests), ReturnGuard AI, Dayflow HRMS, and 5-language Chakravyuha (94.2% intent).",
     metric: "91% RL Expert · Live Demo",
     link: { label: "MOGUL RL Space ↗", href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space" },
   },
@@ -397,10 +415,10 @@ export const timelineMilestones: TimelineMilestone[] = [
     period: "Jul – Oct 2026",
     tag: "Industry Internship",
     title: "Data Analyst & Quality Analyst Intern",
-    org: "Jaay Technology (jaay.app) · Medfits QA (realis.in)",
+    org: "Jaay Technology (jaay.app)",
     summary:
-      "Owned data analysis, QA validation, and production reliability workflows on jaay.app alongside e-commerce QA verification for realis.in.",
-    metric: "Production QA & Analytics",
+      "Owned data analysis, QA validation, and production reliability workflows on jaay.app during a four-month internship.",
+    metric: "4-Month Internship",
   },
   {
     period: "Sep – Dec 2026",
@@ -469,6 +487,8 @@ export const projects: ProjectItem[] = [
     stackShort: "FastAPI, Graphs",
     tagsLine: "PYTHON • FASTAPI • LOUVAIN • PYTORCH GEOMETRIC • 0.929 PR-AUC",
     headline: { value: "0.929", label: "PR-AUC, leakage-controlled · 417 tests" },
+    contribution:
+      "Architected and built the FastAPI detection pipeline, 20-rule AML baseline, Louvain graph community scorer, leakage-controlled evaluation harness (seeds 0–4 tune / 100–119 test), and 417 backend tests — and ran the self-audit that caught and removed GNN label leakage.",
     problem:
       "Fraud money moves through rings: a source account, a fan-out of mules, an aggregator. Scoring accounts one at a time either misses the ring or buries analysts in alerts on genuine customers.",
     approach:
@@ -487,10 +507,11 @@ export const projects: ProjectItem[] = [
         { label: "EVAL HARNESS", sublabel: "Seeds 100–119 · 0.929 PR-AUC" },
       ],
     },
-    note: "Repo is private. Code and evaluation report walkthrough on request.",
-    bgColor: "#09101d",
-    textColor: "#e0e6ff",
-    accentColor: "#1a2ffb",
+    note: "Repo is private (no public UI screenshot available). Inspect the interactive synthetic-data-only network simulation above or request a code walkthrough.",
+    image: "/projects/covers/mulecatch-cover.webp",
+    bgColor: "#0a0a0c",
+    textColor: "#f0f1f4",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -504,6 +525,8 @@ export const projects: ProjectItem[] = [
     stackShort: "Kotlin, ONNX",
     tagsLine: "KOTLIN • PYTORCH LITE • CAMERAX • ONNX • IQOO HACKATHON 2026",
     headline: { value: "0.2145", label: "mAP50 after fixing 81% overlap leak" },
+    contribution:
+      "Implemented the offline Android YOLOv8n-Seg ONNX / CameraX defect pipeline, acoustic tap & IR fusion hooks, leak-free split audit (catching the 81% train/test overlap inflating 0.659 mAP50), and the 8-test escalate-only safety-gate module.",
     problem:
       "Rental property handovers rely on he-said-she-said photos. Landlords and tenants need a defect record neither side can dispute after the fact — and it has to work with no network connection during a walkthrough.",
     approach:
@@ -528,9 +551,20 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/smartlease-edge-chennai",
       },
     ],
-    bgColor: "#0a171c",
-    textColor: "#a6ffcb",
-    accentColor: "#c1ff00",
+    image: "/projects/covers/smartlease-edge-cover.webp",
+    gallery: [
+      {
+        src: "/projects/smartlease-edge/mask-pr-curve.webp",
+        caption: "Authentic repository output (curves_B/MaskPR_curve.png): post-correction leak-free segmentation Precision–Recall across crack, peeling, spalling, and damp_stain.",
+      },
+      {
+        src: "/projects/smartlease-edge/vision-results.webp",
+        caption: "Authentic repository output (curves_B/results.png): 100-epoch YOLOv8n-Seg training/validation losses and leak-free mAP50 convergence.",
+      },
+    ],
+    bgColor: "#0a0b0d",
+    textColor: "#e8ecf2",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -542,6 +576,8 @@ export const projects: ProjectItem[] = [
     stackShort: "Next.js, Express",
     tagsLine: "NEXT.JS • EXPRESS • POSTGRESQL • SARVAM STT • ZERO-FABRICATION",
     headline: { value: "Quote-Verified", label: "structural zero-fabrication firewall" },
+    contribution:
+      "Designed and built the full-stack Next.js/Express application, deterministic substring quote firewall, multilingual Clarity Link flow (English, Tamil, Hindi) with Sarvam STT, locked baseline ScopeGuard classifier, and .docx brief export.",
     problem:
       "Freelance and agency projects rarely fail during coding; they fail during scoping. Requirements arrive as WhatsApp messages, voice notes and screenshots, and a generic LLM summariser silently fills in deadlines or deliverables the client never agreed to.",
     approach:
@@ -566,10 +602,20 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/briefready-scope-atlas",
       },
     ],
-    image: "/projects/briefready/01-landing.webp",
-    bgColor: "#0c131d",
-    textColor: "#00f0ff",
-    accentColor: "#1a2ffb",
+    image: "/projects/covers/briefready-cover.webp",
+    gallery: [
+      {
+        src: "/projects/briefready/01-landing.webp",
+        caption: "Authentic application screenshot (01-landing.png): BriefReady landing interface and evidence-backed scoping overview.",
+      },
+      {
+        src: "/projects/briefready/08-scopeguard.webp",
+        caption: "Authentic application screenshot (08-workspace-locked-scopeguard.png): locked baseline ScopeGuard drafting 3-option human-reviewed change-order replies.",
+      },
+    ],
+    bgColor: "#0a0a0d",
+    textColor: "#eaedf2",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -583,6 +629,8 @@ export const projects: ProjectItem[] = [
     stackShort: "PyTorch, FastAPI",
     tagsLine: "PYTORCH • VIT • DINOV2 • WAV2VEC2 • FASTAPI • DOCKER",
     headline: { value: "5-Model v2", label: "image, video & audio forensics · zero inflated scores" },
+    contribution:
+      "Architected the v2 backend in a team of three: integrated the ViT / EfficientNet-B4 / DINOv2 / FFT CNN / Wav2Vec2 ensemble, GPU inference semaphore, graceful optional-weight fallback, Grad-CAM attribution, and stripped uncalibrated confidence score inflation.",
     problem:
       "Manipulated media is cheap to generate and slow to check by hand, and a single detector is brittle against unseen manipulation types.",
     approach:
@@ -607,9 +655,17 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/ai-authenticity-checker",
       },
     ],
-    bgColor: "#11101d",
-    textColor: "#ffd166",
-    accentColor: "#1a2ffb",
+    image: "/projects/covers/proofyx-cover.webp",
+    gallery: [
+      {
+        src: "/projects/proofyx/pipeline.webp",
+        caption: "Authentic repository architecture diagram (docs/pitch/assets/fig_pipeline.png): cross-modal vision & audio fusion with per-model disagreement surfaced.",
+        darkBg: true,
+      },
+    ],
+    bgColor: "#0b0b0e",
+    textColor: "#eceef2",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -623,6 +679,8 @@ export const projects: ProjectItem[] = [
     stackShort: "IMU, Python",
     tagsLine: "PYTHON • KOTLIN • IMU SENSOR FUSION • CONFORMAL PREDICTION • ISRO SIH",
     headline: { value: "1.7–43×", label: "lower position error · 17% → 97% coverage" },
+    contribution:
+      "Built the smartphone-only IMU dead-reckoning pipeline, split conformal uncertainty calibration layer (restoring empirical coverage from 17% to 97%), parity-proven Kotlin Android port, and 161-test 991-outage verification harness.",
     problem:
       "Vehicles lose GNSS lock in tunnels, urban canyons, and dense forest cover. Consumer dead-reckoning falls apart fast without a dedicated speed sensor — the goal was holding position using only a phone's accelerometer and gyroscope.",
     approach:
@@ -641,9 +699,9 @@ export const projects: ProjectItem[] = [
         { label: "GNSS RE-LOCK", sublabel: "Smooth Blend · 161 Tests" },
       ],
     },
-    bgColor: "#0e1222",
-    textColor: "#00f0ff",
-    accentColor: "#1a2ffb",
+    bgColor: "#0b0c0f",
+    textColor: "#e6eaf2",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -657,6 +715,8 @@ export const projects: ProjectItem[] = [
     stackShort: "PyTorch, RL",
     tagsLine: "PYTHON • PYTORCH • REINFORCE • OPENENV • DOCKER • META HACKATHON",
     headline: { value: "91%", label: "of expert performance, easy tier" },
+    contribution:
+      "Designed and built the OpenEnv-compatible Indian freight-exception RL simulator, per-tier PyTorch REINFORCE training scripts, 78 automated tests, and the Dockerized Hugging Face Spaces deployment.",
     problem:
       "Freight exception-handling — monsoon delays, customs holds, cargo damage — is usually a human dispatcher's judgment call. Reinforcement learning needs a simulator faithful enough to India's freight network.",
     approach:
@@ -685,9 +745,9 @@ export const projects: ProjectItem[] = [
         href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space",
       },
     ],
-    bgColor: "#0a1128",
-    textColor: "#64dfdf",
-    accentColor: "#1a2ffb",
+    bgColor: "#0b0c10",
+    textColor: "#d9e4ec",
+    accentColor: "#3b63f6",
     featured: true,
   },
   {
@@ -699,6 +759,8 @@ export const projects: ProjectItem[] = [
     stackShort: "MedGemma-4B",
     tagsLine: "PYTORCH • MEDGEMMA-4B • FASTER R-CNN • GRAD-CAM • TOP 20% KAGGLE",
     headline: { value: "0.842", label: "average AUC-ROC, 14 pathologies" },
+    contribution:
+      "Implemented the DenseNet-121 / Faster R-CNN localization pipeline, Grad-CAM attribution overlays, DICOM preprocessing, and MedGemma-4B grounded patient explanation workflow for the Kaggle MedGemma Impact Challenge.",
     problem:
       "Chest X-ray findings are written for radiologists. A patient reading their own report needs the same finding explained in plain language, without drifting from what the image actually shows.",
     approach:
@@ -723,9 +785,15 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/ExplainMyXray",
       },
     ],
-    bgColor: "#1a1118",
-    textColor: "#ffd166",
-    accentColor: "#ff4c41",
+    gallery: [
+      {
+        src: "/projects/explainmyxray/training-curve.webp",
+        caption: "Authentic repository training plot (training_curve.png): MedGemma-4B PadChest fine-tuning convergence across training steps.",
+      },
+    ],
+    bgColor: "#0c0b0d",
+    textColor: "#e8dfd2",
+    accentColor: "#d88a6c",
   },
   {
     slug: "chakravyuha",
@@ -735,6 +803,8 @@ export const projects: ProjectItem[] = [
     stackShort: "Voice, RAG",
     tagsLine: "PYTHON • WHISPER ASR • INDICBERT • MT5 • FASTAPI • 94.2% INTENT",
     headline: { value: "94.2%", label: "intent-classification accuracy" },
+    contribution:
+      "Integrated Whisper ASR, fine-tuned IndicBERT intent/entity extraction, Pinecone statutory retrieval, and mT5 multi-step complaint drafting across five Indian languages.",
     problem:
       "Filing a legal complaint in India means navigating dense procedural language, often not in the complainant's first language. A voice interface needs multi-step drafting across five languages.",
     approach:
@@ -759,9 +829,9 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/chakravyuha",
       },
     ],
-    bgColor: "#121622",
-    textColor: "#80ed99",
-    accentColor: "#1a2ffb",
+    bgColor: "#0b0c0e",
+    textColor: "#d4e6dc",
+    accentColor: "#3b63f6",
   },
   {
     slug: "hearback",
@@ -772,6 +842,8 @@ export const projects: ProjectItem[] = [
     stackShort: "Voice, Python",
     tagsLine: "PYTHON • LIVEKIT AGENTS • RIME TTS • DEEPGRAM • <300MS BARGE-IN",
     headline: { value: "<300ms", label: "barge-in correction latency" },
+    contribution:
+      "Designed the deterministic epoch-arithmetic state machine, LiveKit/Deepgram/Rime full-duplex voice relay, and read-back fact ledger tested on simulated handover transcripts.",
     problem:
       "Paramedic handovers happen in under a minute in loud rooms where doses and allergies get corrected mid-sentence; standard summarisers retain stale first versions.",
     approach:
@@ -796,9 +868,9 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/hearback",
       },
     ],
-    bgColor: "#0e1a1f",
-    textColor: "#72efdd",
-    accentColor: "#00f0ff",
+    bgColor: "#0b0c0e",
+    textColor: "#d6e4e2",
+    accentColor: "#6b8cff",
   },
   {
     slug: "lawtrix",
@@ -808,6 +880,8 @@ export const projects: ProjectItem[] = [
     stackShort: "NLP, Compliance",
     tagsLine: "PYTHON • NLP • MSME COMPLIANCE • 96.5% EXTRACTION ACCURACY",
     headline: { value: "96.5%", label: "payment-term extraction accuracy" },
+    contribution:
+      "Built the MSME contract clause-extraction NLP pipeline, statutory window validator, FastAPI backend, and review UI.",
     problem:
       "Indian MSME payment compliance requires auditing dense legal invoices and contracts manually.",
     approach:
@@ -832,9 +906,9 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/LAWTRIX",
       },
     ],
-    bgColor: "#141418",
-    textColor: "#c1ff00",
-    accentColor: "#1a2ffb",
+    bgColor: "#0c0c0e",
+    textColor: "#e4e6dc",
+    accentColor: "#3b63f6",
   },
   {
     slug: "dayflow-hrms",
@@ -844,6 +918,8 @@ export const projects: ProjectItem[] = [
     event: "Odoo × NMIT Hackathon 2026",
     stackShort: "TypeScript, Prisma",
     tagsLine: "TYPESCRIPT • REACT • EXPRESS • PRISMA • ODOO × NMIT HACKATHON",
+    contribution:
+      "Built typed Express routes, Prisma relational schema/migrations, and role-based React attendance and leave approval workflows during the hackathon sprint.",
     problem:
       "Small teams need lightweight HR attendance, leave, and payroll workflows without bloated enterprise ERP overhead.",
     approach:
@@ -868,9 +944,9 @@ export const projects: ProjectItem[] = [
         href: "https://github.com/muhammedsayeedurrahman/dayflow-hrms-2026",
       },
     ],
-    bgColor: "#111620",
-    textColor: "#90e0ef",
-    accentColor: "#1a2ffb",
+    bgColor: "#0b0c0f",
+    textColor: "#dce6f2",
+    accentColor: "#3b63f6",
   },
   {
     slug: "aurashield",
@@ -880,6 +956,8 @@ export const projects: ProjectItem[] = [
     stackShort: "On-Device Scam AI",
     tagsLine: "PYTHON • ON-DEVICE SCAM DETECTOR • 100% VALIDATION ACCURACY",
     headline: { value: "100%", label: "validation accuracy (scam detector)" },
+    contribution:
+      "Trained and packaged the lightweight on-device scam classifier and deterministic alert thresholds for zero-egress local inference.",
     problem:
       "Real-time scam messages and deceptive prompts need fast, privacy-preserving screening without shipping sensitive user data to third-party servers.",
     approach:
@@ -901,9 +979,9 @@ export const projects: ProjectItem[] = [
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/AURASHIELD" },
     ],
-    bgColor: "#12131c",
-    textColor: "#b8c0ff",
-    accentColor: "#8832f7",
+    bgColor: "#0c0c0f",
+    textColor: "#e0e2ee",
+    accentColor: "#6b8cff",
   },
   {
     slug: "politrack",
@@ -912,6 +990,8 @@ export const projects: ProjectItem[] = [
     dateLabel: "2026",
     stackShort: "Full-Stack",
     tagsLine: "TYPESCRIPT • REACT • NODE.JS • CIVIC DATA TRACKING",
+    contribution:
+      "Built the Node.js search/indexing API and React source-attributed civic policy timeline.",
     problem:
       "Tracking policy commitments and public updates in a searchable structured timeline.",
     approach: "Structured web tracker with clean filtering and source attribution.",
@@ -929,9 +1009,9 @@ export const projects: ProjectItem[] = [
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/politrack" },
     ],
-    bgColor: "#14181e",
-    textColor: "#a9def9",
-    accentColor: "#1a2ffb",
+    bgColor: "#0b0c0e",
+    textColor: "#dce4ee",
+    accentColor: "#3b63f6",
   },
   {
     slug: "returnguard-ai",
@@ -941,6 +1021,8 @@ export const projects: ProjectItem[] = [
     event: "Razorpay AI Buildathon 2026",
     stackShort: "Python, Fraud ML",
     tagsLine: "PYTHON • ML • FRAUD ANALYTICS • RAZORPAY AI BUILDATHON",
+    contribution:
+      "Built the behavioural return-risk scoring model, FastAPI triage tiers, and merchant review dashboard during Razorpay AI Buildathon 2026.",
     problem:
       "E-commerce return abuse drains merchant margins while rigid rules frustrate legitimate buyers.",
     approach:
@@ -960,9 +1042,9 @@ export const projects: ProjectItem[] = [
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/returnguard-ai" },
     ],
-    bgColor: "#191318",
-    textColor: "#ffb5a7",
-    accentColor: "#ff4c41",
+    bgColor: "#0d0b0c",
+    textColor: "#ebd7d2",
+    accentColor: "#d88a6c",
   },
   {
     slug: "smartroute",
@@ -971,6 +1053,8 @@ export const projects: ProjectItem[] = [
     dateLabel: "Apr 2026",
     stackShort: "Routing, Maps",
     tagsLine: "PYTHON • TYPESCRIPT • GRAPH ROUTE OPTIMIZATION",
+    contribution:
+      "Implemented the Python multi-stop graph routing solver and interactive TypeScript map visualization.",
     problem: "Optimizing multi-stop delivery and commute routes under dynamic constraints.",
     approach: "Graph-based route planner with interactive visualization.",
     result: "Open-source routing engine published on GitHub.",
@@ -987,9 +1071,9 @@ export const projects: ProjectItem[] = [
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/SmartRoute" },
     ],
-    bgColor: "#0f191a",
-    textColor: "#80ffdb",
-    accentColor: "#00f0ff",
+    bgColor: "#0b0d0d",
+    textColor: "#d4e6e0",
+    accentColor: "#6b8cff",
   },
   {
     slug: "blindspot",
@@ -998,6 +1082,8 @@ export const projects: ProjectItem[] = [
     dateLabel: "Mar 2026",
     stackShort: "Computer Vision",
     tagsLine: "PYTHON • OPENCV • PYTORCH • SAFETY DETECTION",
+    contribution:
+      "Built the OpenCV camera frame loop, PyTorch object localization pass, and proximity hazard zone checks.",
     problem: "Surfacing visual blind spots and hazard zones in real-time camera feeds.",
     approach: "Real-time vision detection and alert prototype.",
     result: "Open-source computer vision repository on GitHub.",
@@ -1014,9 +1100,9 @@ export const projects: ProjectItem[] = [
     links: [
       { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/BlindSpot" },
     ],
-    bgColor: "#16151c",
-    textColor: "#ffd6a5",
-    accentColor: "#ff4c41",
+    bgColor: "#0c0b0d",
+    textColor: "#ebe0d0",
+    accentColor: "#d88a6c",
   },
   {
     slug: "realis-nutrition",
@@ -1025,6 +1111,8 @@ export const projects: ProjectItem[] = [
     dateLabel: "2026",
     stackShort: "E-Commerce, QA",
     tagsLine: "LIVE PRODUCTION WEBSITE • E-COMMERCE • REALIS.IN",
+    contribution:
+      "Executed end-to-end e-commerce platform QA testing at Medfits across catalog browsing, cart variants, and checkout workflows on realis.in.",
     problem:
       "Ensuring checkout, catalog, and storefront reliability for a live direct-to-consumer nutrition brand.",
     approach:
@@ -1041,9 +1129,9 @@ export const projects: ProjectItem[] = [
       ],
     },
     links: [{ label: "Live Site", href: "https://realis.in" }],
-    bgColor: "#121814",
-    textColor: "#b7e4c7",
-    accentColor: "#c1ff00",
+    bgColor: "#0b0d0c",
+    textColor: "#d8e6dc",
+    accentColor: "#7dd3a8",
   },
   {
     slug: "solar-guide",
@@ -1052,6 +1140,8 @@ export const projects: ProjectItem[] = [
     dateLabel: "2026",
     stackShort: "Next.js, Vercel",
     tagsLine: "NEXT.JS • LIVE WEB APPLICATION • SOLAR ENERGY GUIDE",
+    contribution:
+      "Designed, built, and deployed the interactive Next.js rooftop solar kW sizing and payback calculator on Vercel.",
     problem:
       "Helping homeowners evaluate rooftop solar sizing, savings, and installation steps clearly.",
     approach: "Interactive web guide and calculator deployed live on Vercel.",
@@ -1067,9 +1157,9 @@ export const projects: ProjectItem[] = [
       ],
     },
     links: [{ label: "Live Site", href: "https://solarguide.vercel.app" }],
-    bgColor: "#1a170e",
-    textColor: "#ffe66d",
-    accentColor: "#ffc000",
+    bgColor: "#0d0c0a",
+    textColor: "#ebe2cc",
+    accentColor: "#d8a24a",
   },
 ];
 

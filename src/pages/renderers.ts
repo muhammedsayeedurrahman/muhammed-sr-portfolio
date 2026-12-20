@@ -11,6 +11,7 @@ import {
   type ProjectItem,
   type EvidenceLabEntry,
 } from "../data/content";
+import { renderMuleCatchExplorerHtml } from "../interactions/MuleCatchExplorer";
 
 function escapeHtml(text: string): string {
   return text
@@ -22,7 +23,11 @@ function escapeHtml(text: string): string {
 
 function renderFlagshipVisual(p: ProjectItem): string {
   if (p.image) {
-    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(p.name)}" loading="lazy" />`;
+    const isCoverArt = p.image.startsWith("/projects/covers/");
+    const altText = isCoverArt
+      ? `${p.name} — cinematic cover artwork`
+      : `${p.name} — project visual`;
+    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(altText)}" loading="lazy" decoding="async" />`;
   }
 
   switch (p.visualType) {
@@ -132,20 +137,20 @@ function renderFlagshipVisual(p: ProjectItem): string {
       return `
         <div class="project-tech-svg" aria-hidden="true">
           <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="640" height="400" fill="#0E1222"/>
-            <rect x="170" y="64" width="300" height="266" fill="rgba(26,47,251,0.12)" stroke="rgba(0,240,255,0.28)" stroke-dasharray="5 5"/>
-            <text x="320" y="86" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">GNSS BLACKOUT WINDOW · 991 OUTAGES</text>
-            <path d="M50 264 C118 258, 152 250, 170 246 C248 222, 330 156, 470 108" stroke="#AAB8C8" stroke-opacity="0.45" stroke-dasharray="6 5" stroke-width="1.8"/>
-            <text x="394" y="120" fill="#AAB8C8" fill-opacity="0.72" font-family="IBM Plex Mono, monospace" font-size="10">NAIVE DRIFT</text>
-            <path d="M170 246 C265 234, 372 214, 470 184 L470 256 C372 262, 265 258, 170 246 Z" fill="rgba(193,255,0,0.13)" stroke="rgba(193,255,0,0.36)" stroke-width="1"/>
-            <path d="M50 264 C112 258, 148 252, 170 246 C272 242, 376 232, 470 218 C518 212, 558 206, 594 200" stroke="#C1FF00" stroke-width="2.4"/>
-            <circle cx="170" cy="246" r="6" fill="#00F0FF"/>
-            <circle cx="470" cy="218" r="7" fill="#C1FF00"/>
-            <text x="170" y="278" text-anchor="middle" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">LOCK LOST</text>
-            <text x="470" y="280" text-anchor="middle" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="10">GNSS RE-LOCK</text>
-            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">ISRO SIH26168 · IMU + CONFORMAL CALIBRATION</text>
-            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">17% → 97% COV</text>
-            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">1.7–43× LOWER POSITION ERROR · 161 TESTS · PYTHON + KOTLIN</text>
+            <rect width="640" height="400" fill="#0d0e12"/>
+            <rect x="170" y="64" width="300" height="266" fill="rgba(138,180,248,0.06)" stroke="rgba(138,180,248,0.28)" stroke-dasharray="5 5"/>
+            <text x="320" y="86" text-anchor="middle" fill="#8ab4f8" font-family="IBM Plex Mono, monospace" font-size="10">GNSS BLACKOUT WINDOW · 991 OUTAGES</text>
+            <path d="M50 264 C118 258, 152 250, 170 246 C248 222, 330 156, 470 108" stroke="#9498a4" stroke-opacity="0.45" stroke-dasharray="6 5" stroke-width="1.6"/>
+            <text x="394" y="120" fill="#9498a4" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">NAIVE DRIFT</text>
+            <path d="M170 246 C265 234, 372 214, 470 184 L470 256 C372 262, 265 258, 170 246 Z" fill="rgba(125,211,168,0.12)" stroke="rgba(125,211,168,0.34)" stroke-width="1"/>
+            <path d="M50 264 C112 258, 148 252, 170 246 C272 242, 376 232, 470 218 C518 212, 558 206, 594 200" stroke="#7dd3a8" stroke-width="2.2"/>
+            <circle cx="170" cy="246" r="5.5" fill="#8ab4f8"/>
+            <circle cx="470" cy="218" r="6" fill="#7dd3a8"/>
+            <text x="170" y="278" text-anchor="middle" fill="#8ab4f8" font-family="IBM Plex Mono, monospace" font-size="10">LOCK LOST</text>
+            <text x="470" y="280" text-anchor="middle" fill="#7dd3a8" font-family="IBM Plex Mono, monospace" font-size="10">GNSS RE-LOCK</text>
+            <text x="28" y="36" fill="#9498a4" font-family="IBM Plex Mono, monospace" font-size="11">ISRO SIH26168 · IMU + CONFORMAL CALIBRATION</text>
+            <text x="612" y="36" text-anchor="end" fill="#f2f2f4" font-family="IBM Plex Mono, monospace" font-size="11">17% → 97% COV</text>
+            <text x="28" y="374" fill="#9498a4" fill-opacity="0.8" font-family="IBM Plex Mono, monospace" font-size="10">1.7–43× LOWER POSITION ERROR · 161 TESTS · PYTHON + KOTLIN</text>
           </svg>
         </div>
       `;
@@ -154,17 +159,17 @@ function renderFlagshipVisual(p: ProjectItem): string {
       return `
         <div class="project-tech-svg" aria-hidden="true">
           <svg viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="640" height="400" fill="#0A1128"/>
-            <text x="28" y="36" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="11">META PYTORCH OPENENV · FREIGHT RL POLICY</text>
-            <text x="612" y="36" text-anchor="end" fill="#C1FF00" font-family="IBM Plex Mono, monospace" font-size="11">91% EXPERT (EASY)</text>
-            <path d="M54 308 H586 M54 308 V86" stroke="rgba(170,184,200,0.28)" stroke-width="1.3"/>
-            <line x1="54" y1="114" x2="586" y2="114" stroke="rgba(0,240,255,0.36)" stroke-dasharray="5 5"/>
-            <text x="580" y="106" text-anchor="end" fill="#00F0FF" font-family="IBM Plex Mono, monospace" font-size="10">EXPERT HEURISTIC (100%)</text>
-            <path d="M54 276 C140 272, 198 226, 266 184 C344 136, 434 134, 582 130" stroke="#C1FF00" stroke-width="2.6"/>
-            <path d="M54 276 L582 268" stroke="#AAB8C8" stroke-opacity="0.4" stroke-dasharray="4 4" stroke-width="1.5"/>
-            <circle cx="582" cy="130" r="6" fill="#C1FF00"/>
-            <text x="580" y="258" text-anchor="end" fill="#AAB8C8" font-family="IBM Plex Mono, monospace" font-size="10">RANDOM BASELINE</text>
-            <text x="28" y="374" fill="#AAB8C8" fill-opacity="0.78" font-family="IBM Plex Mono, monospace" font-size="10">+249% OVER RANDOM · 78 AUTOMATED TESTS · LIVE ON HUGGING FACE SPACES</text>
+            <rect width="640" height="400" fill="#0d0e12"/>
+            <text x="28" y="36" fill="#9498a4" font-family="IBM Plex Mono, monospace" font-size="11">META PYTORCH OPENENV · FREIGHT RL POLICY</text>
+            <text x="612" y="36" text-anchor="end" fill="#f2f2f4" font-family="IBM Plex Mono, monospace" font-size="11">91% EXPERT (EASY)</text>
+            <path d="M54 308 H586 M54 308 V86" stroke="rgba(148,152,164,0.28)" stroke-width="1.2"/>
+            <line x1="54" y1="114" x2="586" y2="114" stroke="rgba(138,180,248,0.36)" stroke-dasharray="5 5"/>
+            <text x="580" y="106" text-anchor="end" fill="#8ab4f8" font-family="IBM Plex Mono, monospace" font-size="10">EXPERT HEURISTIC (100%)</text>
+            <path d="M54 276 C140 272, 198 226, 266 184 C344 136, 434 134, 582 130" stroke="#7dd3a8" stroke-width="2.4"/>
+            <path d="M54 276 L582 268" stroke="#9498a4" stroke-opacity="0.4" stroke-dasharray="4 4" stroke-width="1.4"/>
+            <circle cx="582" cy="130" r="5.5" fill="#7dd3a8"/>
+            <text x="580" y="258" text-anchor="end" fill="#9498a4" font-family="IBM Plex Mono, monospace" font-size="10">RANDOM BASELINE</text>
+            <text x="28" y="374" fill="#9498a4" fill-opacity="0.8" font-family="IBM Plex Mono, monospace" font-size="10">+249% OVER RANDOM · 78 AUTOMATED TESTS · LIVE ON HUGGING FACE SPACES</text>
           </svg>
         </div>
       `;
@@ -195,10 +200,11 @@ function renderFlagshipVisual(p: ProjectItem): string {
 
 function renderProjectCard(p: ProjectItem): string {
   const visual = renderFlagshipVisual(p);
+  const summaryText = p.problem.split(". ")[0] + (p.problem.includes(". ") ? "." : "");
 
   return `
     <a
-      class="project-item"
+      class="project-item${p.image?.startsWith("/projects/covers/") ? " has-cinematic-cover" : ""}"
       href="/projects/${p.slug}"
       data-route="/projects/${p.slug}"
       data-cursor-label="EXPLORE"
@@ -217,6 +223,15 @@ function renderProjectCard(p: ProjectItem): string {
             <span class="project-title-primary">${escapeHtml(p.name)}</span>
             <span class="project-title-clone" aria-hidden="true">${escapeHtml(p.name)}</span>
           </span>
+        </div>
+        <p class="project-card-desc">${escapeHtml(summaryText)}</p>
+        <div class="project-card-meta-row">
+          ${
+            p.headline
+              ? `<span class="project-card-metric-pill"><strong>${escapeHtml(p.headline.value)}</strong> ${escapeHtml(p.headline.label)}</span>`
+              : `<span class="project-card-metric-pill">${escapeHtml(p.stackShort)}</span>`
+          }
+          <span class="project-card-cta-label">View Case Study →</span>
         </div>
       </div>
     </a>
@@ -297,7 +312,7 @@ export function renderEvidenceDetailHtml(entry: EvidenceLabEntry): string {
     <div class="ev-actions">
       <a class="pill-cta" href="/projects/${entry.slug}" data-route="/projects/${entry.slug}" data-cursor-label="CASE">
         <span class="pill-dot"></span>
-        <span>Inspect ${escapeHtml(entry.project)} Case Study</span>
+        <span>${entry.slug === "mulecatch" ? "Open Interactive MuleCatch Sandbox" : `Inspect ${escapeHtml(entry.project)} Case Study`}</span>
         <span aria-hidden="true">→</span>
       </a>
       ${
@@ -929,28 +944,66 @@ export function renderProjectDetailPage(project: ProjectItem): string {
 
         ${
           project.image || project.visualType
-            ? `<div class="project-detail-hero-card">${renderFlagshipVisual(project)}</div>`
+            ? `<div class="project-detail-hero-card project-detail-cover-wrap">
+                <div class="project-detail-cover-stage">${renderFlagshipVisual(project)}</div>
+                ${
+                  project.image?.startsWith("/projects/covers/")
+                    ? `<div class="project-detail-cover-note">Visual cover artwork · All metrics, architecture, and artifacts below come from verified project evaluation.</div>`
+                    : ""
+                }
+              </div>`
             : ""
         }
 
         ${renderArchitectureDiagram(project)}
 
+        ${project.slug === "mulecatch" ? renderMuleCatchExplorerHtml() : ""}
+
+        ${
+          project.gallery && project.gallery.length > 0
+            ? `<section class="project-detail-gallery" aria-label="Authentic project screenshots and evaluation artifacts">
+                <div class="project-detail-gallery-head">
+                  <span class="gallery-eyebrow">VERIFIED REPOSITORY ARTIFACTS</span>
+                  <h2>Authentic Screenshots &amp; Evaluation Plots</h2>
+                </div>
+                <div class="project-detail-gallery-grid">
+                  ${project.gallery
+                    .map(
+                      (item) => `
+                    <figure class="project-gallery-card${item.darkBg ? " is-dark-surface" : ""}">
+                      <div class="project-gallery-media">
+                        <img src="${item.src}" alt="${escapeHtml(item.caption)}" loading="lazy" decoding="async" />
+                      </div>
+                      <figcaption>${escapeHtml(item.caption)}</figcaption>
+                    </figure>
+                  `
+                    )
+                    .join("")}
+                </div>
+              </section>`
+            : ""
+        }
+
         <div class="project-detail-body">
+          <div class="detail-block is-contribution">
+            <h3>01 / My Contribution</h3>
+            <p>${escapeHtml(project.contribution)}</p>
+          </div>
           <div class="detail-block">
-            <h3>01 / Problem</h3>
+            <h3>02 / Problem</h3>
             <p>${escapeHtml(project.problem)}</p>
           </div>
           <div class="detail-block">
-            <h3>02 / Technical Approach &amp; Architecture</h3>
+            <h3>03 / Technical Approach &amp; Architecture</h3>
             <p>${escapeHtml(project.approach)}</p>
           </div>
           <div class="detail-block">
-            <h3>03 / Measured Results</h3>
+            <h3>04 / Measured Results</h3>
             <p>${escapeHtml(project.result)}</p>
             ${project.note ? `<p style="margin-top:12px;opacity:0.72;font-size:0.88rem;">Note: ${escapeHtml(project.note)}</p>` : ""}
           </div>
           <div class="detail-block">
-            <h3>04 / Evaluation Limitations &amp; Stack</h3>
+            <h3>05 / Evaluation Limitations &amp; Stack</h3>
             <p>${escapeHtml(project.limitations)}</p>
             <p style="margin-top:14px;font-family:var(--font-mono);font-size:0.82rem;opacity:0.85;">${escapeHtml(project.stack)}</p>
           </div>

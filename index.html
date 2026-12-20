@@ -2,13 +2,13 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Muhammed Sayeedur Rahman — Applied AI &amp; Systems Engineer</title>
     <meta
       name="description"
       content="Portfolio of Muhammed Sayeedur Rahman — Applied AI Engineer building on-device vision, sensor fusion, multilingual voice AI, medical imaging, and reinforcement learning systems."
     />
-    <meta name="theme-color" content="#040a13" />
+    <meta name="theme-color" content="#0a0a0c" />
     <link rel="canonical" href="https://muhammed-sr-portfolio.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Muhammed Sayeedur Rahman" />
@@ -29,12 +29,12 @@
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231a2ffb'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='sans-serif' font-weight='800' font-size='28'%3EMS%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0a0c'/%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='none' stroke='rgba(255,255,255,0.22)' stroke-width='2'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23f2f2f4' font-family='Georgia,serif' font-weight='400' font-size='26'%3EMS%3C/text%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Space+Grotesk:wght@500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap"
       rel="stylesheet"
     />
   </head>
@@ -43,9 +43,6 @@
 
     <!-- Full-viewport single WebGL2 canvas (lazy-initialized on demand) -->
     <canvas id="canvas"></canvas>
-
-    <!-- Full-viewport liquid chromatic pointer trail overlay (2D Canvas, 0 extra WebGL contexts) -->
-    <canvas id="fluid-trail-canvas" aria-hidden="true"></canvas>
 
     <!-- Main UI Layer -->
     <div id="ui">
@@ -91,15 +88,6 @@
               <span class="talk-dot" aria-hidden="true"></span>
             </a>
 
-            <nav id="mobile-corner-nav" aria-label="Mobile quick navigation">
-              <a class="mobile-corner-link" href="/#home-reel" data-section-link="home-reel">ABOUT</a>
-              <a class="mobile-corner-link" href="/#home-featured" data-section-link="home-featured">WORK</a>
-              <a class="mobile-corner-link" href="/#evidence-lab" data-section-link="evidence-lab">PROOF</a>
-              <a class="mobile-corner-link" href="/#home-timeline" data-section-link="home-timeline">EXPERIENCE</a>
-              <a class="mobile-corner-link" href="/#end-section" data-section-link="end-section">CONTACT</a>
-              <button id="mobile-corner-menu-trigger" class="mobile-corner-link is-menu-trigger" type="button" aria-label="Open full navigation menu">MENU +</button>
-            </nav>
-
             <button id="header-right-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="header-menu" data-cursor-label="MENU">
               <span class="menu-text-open">MENU</span>
               <span class="menu-text-close">CLOSE</span>
@@ -110,6 +98,14 @@
             </button>
           </div>
         </div>
+
+        <nav id="mobile-corner-nav" aria-label="Mobile section navigation">
+          <a class="mobile-corner-link" href="/#home-featured" data-section-link="home-featured">Work</a>
+          <a class="mobile-corner-link" href="/#evidence-lab" data-section-link="evidence-lab">Proof</a>
+          <a class="mobile-corner-link" href="/#home-reel" data-section-link="home-reel">About</a>
+          <a class="mobile-corner-link" href="/#home-timeline" data-section-link="home-timeline">Experience</a>
+          <a class="mobile-corner-link" href="/#end-section" data-section-link="end-section">Contact</a>
+        </nav>
 
         <!-- Atmospheric Glass 2-Column Menu Overlay -->
         <nav id="header-menu" aria-label="Primary navigation" aria-hidden="true">

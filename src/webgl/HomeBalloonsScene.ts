@@ -3,10 +3,10 @@ import * as THREE from "three";
 export type SiteThemeMode = "editorial" | "obsidian" | "blueprint";
 
 const THEME_ACCENTS = [
-  { main: "#1a2ffb", collar: "#00f0ff", rim: "#00f0ff" },
-  { main: "#0f62fe", collar: "#c1ff00", rim: "#38bdf8" },
-  { main: "#2541ff", collar: "#93c5fd", rim: "#60a5fa" },
-  { main: "#0891b2", collar: "#c1ff00", rim: "#00f0ff" },
+  { main: "#2c46b8", collar: "#c8d0dc", rim: "#d4dce8" },
+  { main: "#363c48", collar: "#d8ccb8", rim: "#e5dfd3" },
+  { main: "#24377a", collar: "#9cb4d8", rim: "#b6c7e0" },
+  { main: "#2f3e3b", collar: "#9ac2b0", rim: "#c4d6ce" },
 ];
 
 interface SculptBody {
@@ -60,28 +60,28 @@ export class HomeBalloonsScene {
   private tmpQuat = new THREE.Quaternion();
 
   constructor() {
-    const bgHex = "#070c17";
+    const bgHex = "#0a0a0c";
     this.scene.background = new THREE.Color(bgHex);
     this.fog = new THREE.FogExp2(bgHex, 0.022);
     this.scene.fog = this.fog;
     this.camera.position.set(0, 0, 16.5);
 
-    // Three-point architectural studio lighting + cool rim highlights
-    this.scene.add(new THREE.HemisphereLight("#dbe8ff", "#0a1224", 0.95));
+    // Three-point architectural gallery lighting (matte silver & soft tungsten-daylight balance)
+    this.scene.add(new THREE.HemisphereLight("#e8eaef", "#0d0e12", 0.9));
 
-    const keyLight = new THREE.DirectionalLight("#ffffff", 2.9);
+    const keyLight = new THREE.DirectionalLight("#f7f6f2", 2.7);
     keyLight.position.set(9, 13, 11);
     this.scene.add(keyLight);
 
-    this.fillLight = new THREE.DirectionalLight("#4f79ff", 1.75);
+    this.fillLight = new THREE.DirectionalLight("#7b8fb8", 1.45);
     this.fillLight.position.set(-11, -6, 8);
     this.scene.add(this.fillLight);
 
-    this.rimLight = new THREE.PointLight("#00f0ff", 34, 48, 1.5);
+    this.rimLight = new THREE.PointLight("#d4dce8", 28, 48, 1.5);
     this.rimLight.position.set(-5, 8, -7);
     this.scene.add(this.rimLight);
 
-    const underBounce = new THREE.PointLight("#1a2ffb", 24, 40, 1.6);
+    const underBounce = new THREE.PointLight("#465985", 18, 40, 1.6);
     underBounce.position.set(6, -9, 5);
     this.scene.add(underBounce);
 
@@ -101,7 +101,7 @@ export class HomeBalloonsScene {
       // Liquid Cobalt Enamel (4 hero accents)
       ...Array.from({ length: 4 }, (_, i) => ({
         color: THEME_ACCENTS[0].main,
-        collar: i % 2 === 0 ? "#00f0ff" : "#c1ff00",
+        collar: i % 2 === 0 ? "#c8d0dc" : "#d8ccb8",
         roughness: i % 2 === 0 ? 0.1 : 0.2,
         metalness: i % 2 === 0 ? 0.35 : 0.52,
         clearcoat: 1.0,
@@ -226,7 +226,7 @@ export class HomeBalloonsScene {
     pmrem.compileEquirectangularShader();
 
     const envScene = new THREE.Scene();
-    envScene.background = new THREE.Color("#060a14");
+    envScene.background = new THREE.Color("#09090b");
 
     const makeLightPanel = (
       w: number,
@@ -248,16 +248,16 @@ export class HomeBalloonsScene {
       envScene.add(mesh);
     };
 
-    // Overhead cool-white studio softbox
-    makeLightPanel(18, 9, "#ffffff", 3.4, [0, 12, 2]);
-    // Left electric-cobalt architectural light strip
-    makeLightPanel(14, 6, "#2c4dff", 4.0, [-13, 3, 5]);
-    // Right crisp cyan specular edge strip
-    makeLightPanel(10, 4, "#00f0ff", 2.8, [13, 5, -3]);
+    // Overhead neutral studio softbox
+    makeLightPanel(18, 9, "#f5f4f0", 3.1, [0, 12, 2]);
+    // Left muted slate-blue architectural light strip
+    makeLightPanel(14, 6, "#5d76b8", 2.6, [-13, 3, 5]);
+    // Right brushed-silver specular edge strip
+    makeLightPanel(10, 4, "#dce2ec", 2.2, [13, 5, -3]);
     // Soft neutral fill card from lower front
-    makeLightPanel(16, 6, "#9fb8e8", 1.5, [2, -11, 9]);
+    makeLightPanel(16, 6, "#9aa3b2", 1.35, [2, -11, 9]);
     // Rear rim strip for clean silhouette separation
-    makeLightPanel(16, 5, "#c7dcff", 2.4, [0, 4, -14]);
+    makeLightPanel(16, 5, "#cfd6e0", 2.1, [0, 4, -14]);
 
     this.envRT = pmrem.fromScene(envScene, 0.04);
     this.scene.environment = this.envRT.texture;
@@ -266,11 +266,11 @@ export class HomeBalloonsScene {
 
   public setTheme(theme: SiteThemeMode): void {
     const bgHex =
-      theme === "blueprint" ? "#07142b" : theme === "obsidian" ? "#050912" : "#070c17";
+      theme === "blueprint" ? "#0e1117" : theme === "obsidian" ? "#0a0a0c" : "#0b0c10";
     (this.scene.background as THREE.Color).set(bgHex);
     this.fog.color.set(bgHex);
-    this.rimLight.color.set(theme === "blueprint" ? "#00f0ff" : theme === "obsidian" ? "#c1ff00" : "#00f0ff");
-    this.fillLight.color.set(theme === "blueprint" ? "#3b82f6" : "#4f79ff");
+    this.rimLight.color.set(theme === "blueprint" ? "#b6cbe8" : theme === "obsidian" ? "#e5dfd3" : "#d4dce8");
+    this.fillLight.color.set(theme === "blueprint" ? "#6d88ba" : "#7b8fb8");
   }
 
   public setMouse(ndcX: number, ndcY: number, active = true): void {

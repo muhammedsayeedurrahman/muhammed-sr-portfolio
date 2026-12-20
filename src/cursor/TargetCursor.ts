@@ -40,27 +40,32 @@ export function initTargetCursor(): TargetCursorHandle | null {
 
   const settings = {
     targetSelector:
-      'a, button, [role="button"], input, textarea, .project-item, .wipe-row, .cursor-target',
-    lightIdleRgb: [86, 102, 138] as const,
-    lightHoverRgb: [26, 47, 251] as const,
-    darkIdleRgb: [194, 210, 238] as const,
-    darkHoverRgb: [152, 206, 255] as const,
-    spinDuration: 10.5,
+      'a, button, [role="button"], [role="tab"], .project-item, .wipe-row, .cursor-target, .mc-svg-node',
+    nativeCursorSelector:
+      'input, textarea, select, [contenteditable="true"], iframe, p, li, code, pre, blockquote, dd, dt, h1, h2, h3, h4, h5, h6',
+    lightIdleRgb: [96, 102, 118] as const,
+    lightHoverRgb: [35, 63, 214] as const,
+    darkIdleRgb: [176, 180, 192] as const,
+    darkHoverRgb: [232, 234, 240] as const,
+    spinDuration: 12.0,
     hoverDuration: 0.22,
     parallaxOn: true,
-    hideDefaultCursor: true,
-    size: 28,
-    largeLensSize: 44,
-    cornerSize: 8.5,
-    thickness: 1.5,
+    hideDefaultCursor: false,
+    size: 26,
+    largeLensSize: 42,
+    cornerSize: 8,
+    thickness: 1.25,
     padding: 5,
     matchRadius: true,
-    dotSize: 4.5,
+    dotSize: 4,
     showLabel: true,
     clickEffect: true,
   };
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    return null;
+  }
 
   const cursorStyle = document.createElement("style");
   cursorStyle.id = "target-cursor-style";
@@ -134,12 +139,18 @@ export function initTargetCursor(): TargetCursorHandle | null {
     return false;
   };
 
+  const isOverNativeTextOrInput = (el: Element | null): boolean => {
+    const sel = window.getSelection();
+    if (sel && sel.type === "Range" && sel.toString().length > 0) return true;
+    if (!el) return false;
+    if (el.closest('input, textarea, select, [contenteditable="true"], iframe')) return true;
+    if (el.closest(settings.targetSelector)) return false;
+    return Boolean(el.closest(settings.nativeCursorSelector));
+  };
+
   const hideCursor = () => {
-    const rule =
-      settings.hideDefaultCursor && pointer.inside
-        ? "html, html * { cursor: none !important; }"
-        : "";
-    if (cursorStyle.textContent !== rule) cursorStyle.textContent = rule;
+    // Never globally override native text-selection or input cursors
+    if (cursorStyle.textContent !== "") cursorStyle.textContent = "";
   };
 
   const findTarget = (x: number, y: number, element?: EventTarget | null): Element | null => {
@@ -167,13 +178,17 @@ export function initTargetCursor(): TargetCursorHandle | null {
     const isInteractive = !!rect && pointer.inside;
     const isCompactBox = isInteractive && rect !== null && rect.width <= 270 && rect.height <= 96;
 
+    const underNode = document.elementFromPoint(pointer.x, pointer.y);
+    const preserveNative = isOverNativeTextOrInput(underNode);
+    const showReticle = pointer.inside && !preserveNative && isInteractive;
+
     // Critically damped springs (zeta = 1.0) — completely smooth with zero jitter or overshoot
     const snapW = 18.0;
     const snapK = snapW * snapW;
     const snapC = 2.0 * snapW;
 
-    stepSpring(presence, pointer.inside ? 1 : 0, 260, 32, dt);
-    stepSpring(lock, isInteractive ? 1 : 0, snapK, snapC, dt);
+    stepSpring(presence, showReticle ? 1 : 0, 260, 32, dt);
+    stepSpring(lock, isInteractive && !preserveNative ? 1 : 0, snapK, snapC, dt);
     stepSpring(press, pointer.pressed && settings.clickEffect ? 1 : 0, 720, 54, dt);
 
     let goalX = pointer.x;
@@ -291,7 +306,6 @@ export function initTargetCursor(): TargetCursorHandle | null {
     label.style.opacity = shown.toFixed(3);
 
     // Smooth surface-aware tint interpolation
-    const underNode = document.elementFromPoint(pointer.x, pointer.y);
     const targetDark = isOverDarkSurface(underNode) ? 1 : 0;
     const colorEase = 1 - Math.exp(-dt * 7.5);
     colorBlend += ((isInteractive ? 1 : 0) - colorBlend) * colorEase;

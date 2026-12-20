@@ -113,7 +113,7 @@ export class MotionSystem {
       });
     });
 
-    // 4. 3D Depth-Parallax Tilt + Spotlight on Project Cards
+    // 4. Restrained Spotlight & Subtle Depth-Tilt on Project Cards (preserves 16:9 framing)
     const cards = document.querySelectorAll<HTMLElement>(".project-item");
     cards.forEach((card) => {
       const main = card.querySelector<HTMLElement>(".project-item-main");
@@ -123,15 +123,11 @@ export class MotionSystem {
         const rect = main.getBoundingClientRect();
         const nx = (e.clientX - rect.left) / rect.width;
         const ny = (e.clientY - rect.top) / rect.height;
-        const rx = (0.5 - ny) * 8;
-        const ry = (nx - 0.5) * 10;
-        const px = (nx - 0.5) * -18;
-        const py = (ny - 0.5) * -14;
+        const rx = (0.5 - ny) * 2.4;
+        const ry = (nx - 0.5) * 3.0;
 
         main.style.setProperty("--tilt-x", `${rx.toFixed(2)}deg`);
         main.style.setProperty("--tilt-y", `${ry.toFixed(2)}deg`);
-        main.style.setProperty("--px", `${px.toFixed(1)}px`);
-        main.style.setProperty("--py", `${py.toFixed(1)}px`);
         main.style.setProperty("--mx", `${(nx * 100).toFixed(1)}%`);
         main.style.setProperty("--my", `${(ny * 100).toFixed(1)}%`);
         main.classList.add("is-tilting");
@@ -140,8 +136,6 @@ export class MotionSystem {
       const onLeave = () => {
         main.style.setProperty("--tilt-x", "0deg");
         main.style.setProperty("--tilt-y", "0deg");
-        main.style.setProperty("--px", "0px");
-        main.style.setProperty("--py", "0px");
         main.classList.remove("is-tilting");
       };
 
