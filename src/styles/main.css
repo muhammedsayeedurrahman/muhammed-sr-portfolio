@@ -2422,7 +2422,6 @@ body.theme-dark #scroll-indicator-bar {
   transition: color 0.25s ease;
 }
 
-body.theme-dark #vertical-sound-btn,
 #vertical-sound-btn.is-on-dark {
   color: rgba(255, 255, 255, 0.78);
 }
@@ -2432,8 +2431,6 @@ body.theme-dark #vertical-sound-btn,
   color: var(--color-blue);
 }
 
-body.theme-dark #vertical-sound-btn.is-active,
-body.theme-dark #vertical-sound-btn:hover,
 #vertical-sound-btn.is-on-dark.is-active,
 #vertical-sound-btn.is-on-dark:hover {
   color: var(--color-green);
@@ -3917,4 +3914,232 @@ body.site-theme-blueprint .ev-lab-container {
 
 body.site-theme-blueprint .ev-lab-container {
   background: #091a36;
+}
+
+
+/* ================= ROTATING RING UPGRADE FOR BOTTOM-CENTER THEME SWITCHER ================= */
+#theme-hold-btn {
+  width: 68px;
+  height: 68px;
+}
+
+.theme-hold-text-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+  pointer-events: none;
+  animation: audit-spin 14s linear infinite;
+}
+
+.theme-hold-text-ring text {
+  fill: rgba(255, 255, 255, 0.82);
+  font-family: var(--font-ui);
+  font-size: 8.6px;
+  font-weight: 600;
+  letter-spacing: 1.4px;
+}
+
+#theme-hold-btn.is-holding .theme-hold-text-ring text {
+  fill: #c1ff00;
+}
+
+.theme-hold-ring {
+  inset: 1px;
+  width: calc(100% - 2px);
+  height: calc(100% - 2px);
+}
+
+.theme-hold-progress {
+  stroke-dasharray: 163.36;
+  stroke-dashoffset: calc(163.36 * (1 - var(--hold-progress)));
+}
+
+/* Mobile stacked corner nav is hidden on desktop (> 768px) — zero change to desktop layout */
+#mobile-corner-nav {
+  display: none;
+}
+
+/* ================= PHONE VIEW EDITORIAL HUD & STACKED NAV (<= 768px) ================= */
+@media (max-width: 768px) {
+  /* Minimal floating transparent mobile header — zero heavy top bar */
+  #header {
+    padding: 16px 18px 10px;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    border-bottom-color: transparent !important;
+  }
+
+  #header-container {
+    align-items: flex-start;
+  }
+
+  #header-logo {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(240, 241, 250, 0.72);
+    backdrop-filter: blur(10px);
+    font-size: 0.84rem;
+    letter-spacing: 0.1em;
+    max-width: 150px;
+  }
+
+  body.theme-dark #header-logo,
+  body.menu-open #header-logo,
+  body.site-theme-obsidian #header-logo,
+  body.site-theme-blueprint #header-logo {
+    background: rgba(8, 14, 24, 0.56);
+    color: #ffffff;
+  }
+
+  /* Hide bulky MENU button on mobile while closed; show CLOSE pill when menu drawer is open */
+  #header-right-menu-btn {
+    display: none;
+  }
+
+  body.menu-open #header-right-menu-btn {
+    display: inline-flex;
+    height: 40px;
+    padding: 0 16px;
+    font-size: 0.78rem;
+  }
+
+  body.menu-open #mobile-corner-nav {
+    display: none !important;
+  }
+
+  /* Top-right vertical stacked editorial nav rail (Sahil phone-view aesthetic) */
+  #mobile-corner-nav {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+    padding: 5px 9px 6px;
+    border-radius: 12px;
+    background: rgba(240, 241, 250, 0.72);
+    border: 1px solid rgba(10, 14, 28, 0.08);
+    backdrop-filter: blur(10px);
+    transition: background 0.28s ease, border-color 0.28s ease;
+  }
+
+  body.theme-dark #mobile-corner-nav,
+  body.site-theme-obsidian #mobile-corner-nav,
+  body.site-theme-blueprint #mobile-corner-nav {
+    background: rgba(8, 14, 24, 0.58);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+
+  .mobile-corner-link {
+    font-family: var(--font-ui);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    line-height: 1.42;
+    text-align: right;
+    color: rgba(10, 14, 28, 0.48);
+    padding: 1px 2px;
+    transition: color 0.2s ease, transform 0.2s ease;
+  }
+
+  .mobile-corner-link.is-active {
+    color: var(--color-blue);
+    transform: translateX(-2px);
+  }
+
+  .mobile-corner-link.is-menu-trigger {
+    margin-top: 3px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(10, 14, 28, 0.12);
+    color: rgba(10, 14, 28, 0.85);
+  }
+
+  body.theme-dark .mobile-corner-link,
+  body.site-theme-obsidian .mobile-corner-link,
+  body.site-theme-blueprint .mobile-corner-link {
+    color: rgba(240, 241, 250, 0.48);
+  }
+
+  body.theme-dark .mobile-corner-link.is-active,
+  body.site-theme-obsidian .mobile-corner-link.is-active,
+  body.site-theme-blueprint .mobile-corner-link.is-active {
+    color: #ffffff;
+  }
+
+  body.theme-dark .mobile-corner-link.is-menu-trigger,
+  body.site-theme-obsidian .mobile-corner-link.is-menu-trigger,
+  body.site-theme-blueprint .mobile-corner-link.is-menu-trigger {
+    border-top-color: rgba(255, 255, 255, 0.16);
+    color: #c1ff00;
+  }
+
+  /* Clear top breathing room on mobile hero so 16:9 astronaut video sits cleanly below stacked nav */
+  .hero-cinematic {
+    padding-top: 162px;
+    padding-bottom: 92px;
+  }
+
+  /* Three-Corner Bottom HUD (Generous 14px+ clearance even on 375px phones!) */
+  #active-deployments-hud {
+    display: flex !important;
+    left: 10px;
+    bottom: 12px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    gap: 3px;
+    max-width: calc(50vw - 48px);
+    background: rgba(8, 12, 22, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  #active-deployments-hud .hud-header {
+    font-size: 0.48rem;
+    letter-spacing: 0.06em;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  #active-deployments-hud .hud-live-dot {
+    width: 5px;
+    height: 5px;
+  }
+
+  #active-deployments-hud .hud-links {
+    flex-wrap: wrap;
+    gap: 2px 7px;
+    font-size: 0.6rem;
+    line-height: 1.25;
+  }
+
+  #theme-hold-btn {
+    width: 56px;
+    height: 56px;
+    bottom: 12px;
+  }
+
+  #vertical-sound-btn {
+    display: block !important;
+    right: 8px;
+    bottom: 14px;
+    font-size: 0.62rem;
+    letter-spacing: 0.16em;
+    padding: 6px 3px;
+  }
+
+  #scroll-indicator {
+    display: none;
+  }
+
+  #scroll-nav-section {
+    padding-bottom: 96px;
+  }
+
+  #copy-toast {
+    bottom: 88px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-hold-text-ring {
+    animation: none;
+  }
 }

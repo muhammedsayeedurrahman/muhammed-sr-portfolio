@@ -91,6 +91,15 @@
               <span class="talk-dot" aria-hidden="true"></span>
             </a>
 
+            <nav id="mobile-corner-nav" aria-label="Mobile quick navigation">
+              <a class="mobile-corner-link" href="/#home-reel" data-section-link="home-reel">ABOUT</a>
+              <a class="mobile-corner-link" href="/#home-featured" data-section-link="home-featured">WORK</a>
+              <a class="mobile-corner-link" href="/#evidence-lab" data-section-link="evidence-lab">PROOF</a>
+              <a class="mobile-corner-link" href="/#home-timeline" data-section-link="home-timeline">EXPERIENCE</a>
+              <a class="mobile-corner-link" href="/#end-section" data-section-link="end-section">CONTACT</a>
+              <button id="mobile-corner-menu-trigger" class="mobile-corner-link is-menu-trigger" type="button" aria-label="Open full navigation menu">MENU +</button>
+            </nav>
+
             <button id="header-right-menu-btn" type="button" aria-label="Toggle menu" aria-expanded="false" aria-controls="header-menu" data-cursor-label="MENU">
               <span class="menu-text-open">MENU</span>
               <span class="menu-text-close">CLOSE</span>
@@ -269,20 +278,30 @@
       SOUND OFF
     </button>
 
-    <!-- Bottom-Center Long-Press Theme Switcher -->
+    <!-- Bottom-Center Rotating Long-Press Theme Switcher -->
     <button
       id="theme-hold-btn"
       type="button"
       aria-label="Hold to switch visual theme"
       data-cursor-label="HOLD THEME"
     >
+      <svg class="theme-hold-text-ring" viewBox="0 0 100 100" aria-hidden="true">
+        <defs>
+          <path id="themeHoldCirclePath" d="M 50,50 m -36,0 a 36,36 0 1,1 72,0 a 36,36 0 1,1 -72,0" />
+        </defs>
+        <text>
+          <textPath href="#themeHoldCirclePath" startOffset="0%">
+            • HOLD • THEME • HOLD • THEME •
+          </textPath>
+        </text>
+      </svg>
       <svg class="theme-hold-ring" viewBox="0 0 60 60" aria-hidden="true">
-        <circle class="theme-hold-track" cx="30" cy="30" r="25" />
-        <circle class="theme-hold-progress" cx="30" cy="30" r="25" />
+        <circle class="theme-hold-track" cx="30" cy="30" r="26" />
+        <circle class="theme-hold-progress" cx="30" cy="30" r="26" />
       </svg>
       <span class="theme-hold-core" aria-hidden="true">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.8" />
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+          <circle cx="12" cy="12" r="8" stroke="currentColor" stroke-width="1.9" />
           <path d="M12 4a8 8 0 0 1 0 16V4Z" fill="currentColor" />
         </svg>
       </span>

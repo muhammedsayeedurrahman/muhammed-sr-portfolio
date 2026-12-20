@@ -626,7 +626,7 @@ function updateScrollState(): void {
     if (r.top <= 76 && r.bottom >= 24) {
       overDarkHeader = true;
     }
-    if (r.top <= bottomProbeY && r.bottom >= bottomProbeY) {
+    if (r.top <= bottomProbeY && r.bottom >= bottomProbeY && r.right >= window.innerWidth - 18) {
       overDarkBottom = true;
     }
   });
@@ -645,7 +645,9 @@ function updateScrollState(): void {
 
 let sectionNavObserver: IntersectionObserver | null = null;
 const directNavLinks = Array.from(
-  document.querySelectorAll<HTMLAnchorElement>("#header-direct-nav .direct-nav-link")
+  document.querySelectorAll<HTMLAnchorElement>(
+    "#header-direct-nav .direct-nav-link, #mobile-corner-nav a.mobile-corner-link"
+  )
 );
 
 function setActiveDirectNav(sectionId: string | null): void {
@@ -942,6 +944,9 @@ document.addEventListener("keydown", (e) => {
 
 menuBtn.addEventListener("click", () => {
   setMenuOpen(!document.body.classList.contains("menu-open"));
+});
+document.getElementById("mobile-corner-menu-trigger")?.addEventListener("click", () => {
+  setMenuOpen(true);
 });
 menuBackdrop.addEventListener("click", () => setMenuOpen(false));
 backBtn.addEventListener("click", () => navigate("/projects"));
