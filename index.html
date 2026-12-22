@@ -70,6 +70,34 @@
           </div>
 
           <div id="header-right">
+            <button
+              id="header-right-theme-btn"
+              type="button"
+              aria-label="Switch to dark theme"
+              aria-pressed="false"
+              title="Switch to Dark theme"
+              data-cursor-label="THEME"
+            >
+              <svg class="theme-icon-moon" width="17" height="17" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.7 6.7 0 0 0 9.8 9.8Z"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <svg class="theme-icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="1.8" />
+                <path
+                  d="M12 2.5v2.3M12 19.2v2.3M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.5 12h2.3M19.2 12h2.3M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+              </svg>
+            </button>
+
             <button id="header-right-sound-btn" type="button" aria-label="Toggle ambient audio" aria-pressed="false" data-cursor-label="SOUND">
               <canvas id="sound-wave-canvas" width="44" height="44"></canvas>
             </button>

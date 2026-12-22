@@ -41,48 +41,71 @@ const reelModalVideo = document.getElementById("reel-modal-video") as HTMLVideoE
 const activeHud = document.getElementById("active-deployments-hud") as HTMLElement;
 const copyToast = document.getElementById("copy-toast") as HTMLElement;
 const themeHoldBtn = document.getElementById("theme-hold-btn") as HTMLButtonElement | null;
+const headerThemeBtn = document.getElementById("header-right-theme-btn") as HTMLButtonElement | null;
 
-// Curated 3-mode visual theme manager (long-press bottom-center button to cycle)
+// Polar-opposite Light / Dark theme manager (1-click header toggle + bottom-center long-press)
 const THEME_ORDER: { mode: SiteThemeMode; label: string }[] = [
-  { mode: "editorial", label: "THEME · STUDIO EDITORIAL" },
-  { mode: "obsidian", label: "THEME · OBSIDIAN DARK" },
-  { mode: "blueprint", label: "THEME · COBALT BLUEPRINT" },
+  { mode: "editorial", label: "LIGHT · IVORY EDITORIAL" },
+  { mode: "obsidian", label: "DARK · OBSIDIAN NOIR" },
 ];
 let currentTheme: SiteThemeMode = "editorial";
 
+function syncThemeChrome(mode: SiteThemeMode): void {
+  const isDark = mode === "obsidian";
+  document.body.classList.toggle("site-theme-obsidian", isDark);
+  document.body.classList.toggle("site-theme-light", !isDark);
+  document.body.classList.remove("site-theme-blueprint");
+  const metaTheme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.content = isDark ? "#08090d" : "#f5f1e8";
+  if (headerThemeBtn) {
+    headerThemeBtn.setAttribute("aria-pressed", String(isDark));
+    headerThemeBtn.setAttribute("aria-label", isDark ? "Switch to light theme" : "Switch to dark theme");
+    headerThemeBtn.title = isDark ? "Switch to Light (Ivory Editorial)" : "Switch to Dark (Obsidian Noir)";
+  }
+  if (themeHoldBtn) {
+    const lbl = themeHoldBtn.querySelector(".theme-hold-label");
+    if (lbl) lbl.textContent = isDark ? "HOLD · LIGHT" : "HOLD · DARK";
+  }
+}
+
 function applySiteTheme(mode: SiteThemeMode, announce = false): void {
-  currentTheme = mode;
-  document.body.classList.toggle("site-theme-obsidian", mode === "obsidian");
-  document.body.classList.toggle("site-theme-blueprint", mode === "blueprint");
+  const normalized: SiteThemeMode = mode === "editorial" ? "editorial" : "obsidian";
+  currentTheme = normalized;
+  syncThemeChrome(normalized);
   try {
-    window.localStorage.setItem("msr-portfolio-theme", mode);
+    window.localStorage.setItem("msr-portfolio-theme", normalized);
   } catch {
     // ignore storage errors in private browsing
   }
-  engine?.setTheme(mode);
+  engine?.setTheme(normalized);
   updateScrollState();
+  window.requestAnimationFrame(() => audio.redraw());
   if (announce) {
-    const info = THEME_ORDER.find((t) => t.mode === mode);
+    const info = THEME_ORDER.find((t) => t.mode === normalized);
     if (info) showToast(info.label);
   }
 }
 
 try {
   const saved = window.localStorage.getItem("msr-portfolio-theme") as SiteThemeMode | null;
-  if (saved && THEME_ORDER.some((t) => t.mode === saved)) {
-    currentTheme = saved;
-    document.body.classList.toggle("site-theme-obsidian", saved === "obsidian");
-    document.body.classList.toggle("site-theme-blueprint", saved === "blueprint");
+  if (saved === "obsidian" || saved === "blueprint") {
+    currentTheme = "obsidian";
+  } else {
+    currentTheme = "editorial";
   }
 } catch {
-  // ignore
+  currentTheme = "editorial";
 }
+syncThemeChrome(currentTheme);
 
 function cycleSiteTheme(): void {
-  const idx = THEME_ORDER.findIndex((t) => t.mode === currentTheme);
-  const next = THEME_ORDER[(idx + 1) % THEME_ORDER.length];
-  applySiteTheme(next.mode, true);
+  const next: SiteThemeMode = currentTheme === "editorial" ? "obsidian" : "editorial";
+  applySiteTheme(next, true);
 }
+
+headerThemeBtn?.addEventListener("click", () => {
+  cycleSiteTheme();
+});
 
 // Wire bottom-center long-press (550ms) theme switcher with smooth SVG radial progress
 if (themeHoldBtn) {
@@ -637,9 +660,14 @@ function updateScrollState(): void {
     }
   }
   const isFullDarkTheme = currentTheme === "obsidian" || currentTheme === "blueprint";
-  document.body.classList.toggle("theme-dark", isFullDarkTheme || overDarkHeader);
+  const nextHeaderDark = isFullDarkTheme || overDarkHeader;
+  const headerDarkChanged = document.body.classList.contains("theme-dark") !== nextHeaderDark;
+  document.body.classList.toggle("theme-dark", nextHeaderDark);
   document.body.classList.toggle("is-scrolled", scrollY > 44);
   verticalSoundBtn.classList.toggle("is-on-dark", isFullDarkTheme || overDarkBottom);
+  if (headerDarkChanged) {
+    window.requestAnimationFrame(() => audio.redraw());
+  }
 }
 
 let sectionNavObserver: IntersectionObserver | null = null;

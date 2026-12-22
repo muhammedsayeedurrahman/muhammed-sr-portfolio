@@ -76,6 +76,10 @@ export class AmbientAudio {
     }
   };
 
+  public redraw(): void {
+    this.drawOnce();
+  }
+
   private startLoop(): void {
     if (this.raf || document.hidden) return;
     const tick = () => {
@@ -115,9 +119,11 @@ export class AmbientAudio {
     this.amp += (targetAmp - this.amp) * 0.14;
     this.phase += 0.14;
 
-    const btn = this.canvas.parentElement;
-    ctx2d.strokeStyle = btn ? getComputedStyle(btn).color : "#000000";
-    ctx2d.lineWidth = 1.8;
+    const isDarkHeader =
+      document.body.classList.contains("theme-dark") ||
+      document.body.classList.contains("site-theme-obsidian");
+    ctx2d.strokeStyle = isDarkHeader ? "#08090d" : "#ffffff";
+    ctx2d.lineWidth = 2;
     ctx2d.lineCap = "round";
     ctx2d.beginPath();
 

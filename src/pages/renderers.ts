@@ -369,7 +369,7 @@ function renderCapabilityWipeRows(): string {
 
 function renderFooterAndEnd(nextLabel: string, nextRoute: string): string {
   return `
-    <section id="end-section" class="section" data-dark-section="true">
+    <section id="end-section" class="section">
       <div id="end-section-subtitle">${escapeHtml(profile.endSubtitle)}</div>
       <a id="end-section-title-link" href="mailto:${profile.email}" data-cursor-label="EMAIL">
         ${escapeHtml(profile.endTitleLine1)}<br />${escapeHtml(profile.endTitleLine2)}
@@ -1002,7 +1002,7 @@ export function renderProjectDetailPage(project: ProjectItem): string {
 
   return `
     <div id="project-detail-page" class="page">
-      <section id="project-details" class="section" data-dark-section="true">
+      <section id="project-details" class="section">
         <div class="project-detail-header">
           <div>
             <div style="font-family:var(--font-mono);font-size:0.78rem;letter-spacing:0.12em;text-transform:uppercase;opacity:0.72;margin-bottom:14px;">
@@ -1014,7 +1014,7 @@ export function renderProjectDetailPage(project: ProjectItem): string {
             <div>STACK: ${escapeHtml(project.stack)}</div>
             ${
               project.headline
-                ? `<div style="color:var(--project-details-accent);">METRIC: ${escapeHtml(project.headline.value)} — ${escapeHtml(project.headline.label)}</div>`
+                ? `<div class="project-detail-metric">METRIC: ${escapeHtml(project.headline.value)} — ${escapeHtml(project.headline.label)}</div>`
                 : ""
             }
             <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;">
