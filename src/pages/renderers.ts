@@ -1,6 +1,7 @@
 import {
   profile,
   projects,
+  PROJECT_CATEGORIES,
   sprints,
   capabilities,
   experience,
@@ -25,12 +26,12 @@ function renderFlagshipVisual(p: ProjectItem, eager = false): string {
   if (p.image) {
     const isCoverArt = p.image.startsWith("/projects/covers/");
     const altText = isCoverArt
-      ? `${p.name} — cinematic cover artwork`
+      ? `${p.name} — cinematic project artwork`
       : `${p.name} — project visual`;
     const loadAttrs = eager
       ? 'loading="eager" fetchpriority="high" decoding="async"'
       : 'loading="lazy" decoding="async"';
-    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(altText)}" width="1600" height="900" sizes="(max-width: 980px) 100vw, 50vw" ${loadAttrs} />`;
+    return `<img class="project-item-visual" src="${p.image}" alt="${escapeHtml(altText)}" width="1600" height="900" sizes="(max-width: 719px) 100vw, 50vw" ${loadAttrs} />`;
   }
 
   switch (p.visualType) {
@@ -201,13 +202,13 @@ function renderFlagshipVisual(p: ProjectItem, eager = false): string {
   }
 }
 
-function renderProjectCard(p: ProjectItem, index = 0, eagerCount = 0): string {
+function renderProjectCard(p: ProjectItem, index = 0, eagerCount = 0, immediateReveal = false): string {
   const visual = renderFlagshipVisual(p, index < eagerCount);
   const summaryText = p.problem.split(". ")[0] + (p.problem.includes(". ") ? "." : "");
 
   return `
     <a
-      class="project-item${p.image?.startsWith("/projects/covers/") ? " has-cinematic-cover" : ""}"
+      class="project-item${p.image?.startsWith("/projects/covers/") ? " has-cinematic-cover" : ""}${immediateReveal ? " is-revealed" : ""}"
       href="/projects/${p.slug}"
       data-route="/projects/${p.slug}"
       data-cursor-label="EXPLORE"
@@ -219,7 +220,7 @@ function renderProjectCard(p: ProjectItem, index = 0, eagerCount = 0): string {
         <div class="project-card-sheen" aria-hidden="true"></div>
       </div>
       <div class="project-item-footer">
-        <div class="project-item-line-1">${p.flagshipBadge ? `<span class="project-flagship-badge">${escapeHtml(p.flagshipBadge)}</span>` : ""}${escapeHtml(p.tagsLine)}</div>
+        <div class="project-item-line-1">${p.flagshipBadge ? `<span class="project-flagship-badge">${escapeHtml(p.flagshipBadge)}</span>` : ""}<span class="project-tags-text">${escapeHtml(p.tagsLine)}</span></div>
         <div class="project-item-line-2">
           <span class="project-item-arrow" aria-hidden="true">→</span>
           <span class="project-title-roll">
@@ -234,11 +235,20 @@ function renderProjectCard(p: ProjectItem, index = 0, eagerCount = 0): string {
               ? `<span class="project-card-metric-pill"><strong>${escapeHtml(p.headline.value)}</strong> ${escapeHtml(p.headline.label)}</span>`
               : `<span class="project-card-metric-pill">${escapeHtml(p.stackShort)}</span>`
           }
-          <span class="project-card-cta-label">View Case Study →</span>
+          <span class="project-card-cta-box" aria-hidden="true">
+            <span class="project-card-cta-text">Explore</span>
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3.5 8h9m0 0-3.5-3.5M12.5 8 9 11.5" />
+            </svg>
+          </span>
         </div>
       </div>
     </a>
   `;
+}
+
+export function renderProjectCardsHtml(items: ProjectItem[], eagerCount = 2, immediateReveal = false): string {
+  return items.map((p, idx) => renderProjectCard(p, idx, eagerCount, immediateReveal)).join("");
 }
 
 export function renderEvidenceDetailHtml(entry: EvidenceLabEntry): string {
@@ -864,16 +874,93 @@ export function renderAboutPage(): string {
 }
 
 export function renderProjectsPage(): string {
+  const categoryButtons = PROJECT_CATEGORIES.map((cat) => {
+    const catId = cat.id;
+    const count =
+      catId === "all"
+        ? projects.length
+        : projects.filter((p) => p.categories.includes(catId)).length;
+    const isAll = catId === "all";
+    return `
+      <button
+        type="button"
+        class="projects-cat-btn${isAll ? " is-active" : ""}"
+        data-project-cat="${cat.id}"
+        aria-pressed="${isAll ? "true" : "false"}"
+      >
+        <span>${escapeHtml(cat.label)}</span>
+        <span class="projects-cat-count">${count}</span>
+      </button>
+    `;
+  }).join("");
+
   return `
     <div id="projects" class="page">
       <section id="projects-main" class="section">
         <div class="projects-hero-row">
-          <h1 class="projects-giant-title">PROJECTS<sup>${projects.length}</sup></h1>
-          <span style="font-size:clamp(2.5rem,6vw,5rem);line-height:1;color:var(--color-blue);">↘</span>
+          <div class="projects-hero-left">
+            <h1 class="projects-giant-title">Projects<sup>${projects.length}</sup></h1>
+          </div>
+          <p class="projects-hero-lead">
+            A selection of systems, products and research builds — from applied AI to real-world platforms.
+          </p>
         </div>
 
-        <div class="project-list">
-          ${projects.map((p, idx) => renderProjectCard(p, idx, 2)).join("")}
+        <div class="projects-toolbar" aria-label="Filter, search and sort projects">
+          <div class="projects-cat-pills" role="group" aria-label="Filter projects by category">
+            ${categoryButtons}
+          </div>
+
+          <div class="projects-controls-right">
+            <div class="projects-search-wrap">
+              <svg class="projects-search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="1.8" />
+                <path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <input
+                id="projects-search-input"
+                type="search"
+                placeholder="Search projects, stack..."
+                aria-label="Search projects"
+                autocomplete="off"
+              />
+              <button
+                id="projects-search-clear"
+                type="button"
+                aria-label="Clear search query"
+                hidden
+              >
+                ×
+              </button>
+            </div>
+
+            <label class="projects-sort-wrap">
+              <span class="sr-only">Sort projects</span>
+              <select id="projects-sort-select" aria-label="Sort projects">
+                <option value="featured">Sort: Featured</option>
+                <option value="latest">Sort: Latest</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div id="projects-results-status" class="projects-results-status" role="status" aria-live="polite">
+          Showing ${projects.length} of ${projects.length} projects
+        </div>
+
+        <div id="projects-grid" class="project-list">
+          ${renderProjectCardsHtml(projects, 2, false)}
+        </div>
+
+        <div id="projects-empty-state" class="projects-empty-state" hidden>
+          <p class="projects-empty-title">No matching projects found</p>
+          <p id="projects-empty-msg" class="projects-empty-desc">
+            Try clearing your search query or switching to All Projects.
+          </p>
+          <button id="projects-reset-btn" class="pill-cta" type="button">
+            <span class="pill-dot"></span>
+            <span>Reset filters</span>
+          </button>
         </div>
       </section>
 

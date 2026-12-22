@@ -22,11 +22,23 @@ export interface ProjectGalleryItem {
   darkBg?: boolean;
 }
 
+export type ProjectCategory = "ai-ml" | "vision" | "systems" | "product" | "research";
+
+export const PROJECT_CATEGORIES: { id: "all" | ProjectCategory; label: string }[] = [
+  { id: "all", label: "All Projects" },
+  { id: "ai-ml", label: "AI / ML" },
+  { id: "vision", label: "Computer Vision" },
+  { id: "systems", label: "Systems" },
+  { id: "product", label: "Product" },
+  { id: "research", label: "Research" },
+];
+
 export interface ProjectItem {
   slug: string;
   name: string;
   date: string;
   dateLabel: string;
+  categories: ProjectCategory[];
   event?: string;
   flagshipBadge?: string;
   visualType?: ProjectVisualType;
@@ -165,10 +177,6 @@ export const activeDeployments: ProjectLink[] = [
   {
     label: "Realis",
     href: "https://realis.in",
-  },
-  {
-    label: "Solar Guide",
-    href: "https://solarguide.vercel.app",
   },
 ];
 
@@ -482,6 +490,7 @@ export const projects: ProjectItem[] = [
     name: "MuleCatch",
     date: "2026.10",
     dateLabel: "May – Oct 2026",
+    categories: ["ai-ml", "systems", "research"],
     flagshipBadge: "LEAD FLAGSHIP",
     visualType: "graph-rings",
     stackShort: "FastAPI, Graphs",
@@ -519,6 +528,7 @@ export const projects: ProjectItem[] = [
     name: "SmartLease Edge",
     date: "2026.09",
     dateLabel: "Sep 2026",
+    categories: ["vision", "ai-ml", "systems"],
     event: "iQOO Hackathon 2026",
     flagshipBadge: "EDGE AI FLAGSHIP",
     visualType: "edge-fusion",
@@ -572,6 +582,7 @@ export const projects: ProjectItem[] = [
     name: "BriefReady",
     date: "2026.12",
     dateLabel: "Dec 2026",
+    categories: ["product", "ai-ml"],
     flagshipBadge: "PRODUCT FLAGSHIP",
     stackShort: "Next.js, Express",
     tagsLine: "NEXT.JS • EXPRESS • POSTGRESQL • SARVAM STT • ZERO-FABRICATION",
@@ -623,6 +634,7 @@ export const projects: ProjectItem[] = [
     name: "ProofyX",
     date: "2026.02",
     dateLabel: "Feb 2026 – Now",
+    categories: ["vision", "ai-ml", "research"],
     event: "Team of three · Architected v2",
     flagshipBadge: "MULTIMODAL FLAGSHIP",
     visualType: "deepfake-ensemble",
@@ -673,6 +685,7 @@ export const projects: ProjectItem[] = [
     name: "ShadowNav",
     date: "2026.09",
     dateLabel: "Sep 2026",
+    categories: ["systems", "research", "ai-ml"],
     event: "Smart India Hackathon 2026 — ISRO (SIH26168)",
     flagshipBadge: "SYSTEMS FLAGSHIP",
     visualType: "imu-trajectory",
@@ -710,6 +723,7 @@ export const projects: ProjectItem[] = [
     name: "MOGUL Logistics",
     date: "2026.08",
     dateLabel: "Aug 2026",
+    categories: ["ai-ml", "research", "systems"],
     event: "Meta PyTorch OpenEnv Hackathon",
     flagshipBadge: "LIVE RL DEMO",
     visualType: "rl-dispatch",
@@ -757,6 +771,7 @@ export const projects: ProjectItem[] = [
     name: "ExplainMyXray",
     date: "2026.02",
     dateLabel: "Feb 2026",
+    categories: ["vision", "ai-ml", "research"],
     event: "Kaggle MedGemma Impact Challenge",
     stackShort: "MedGemma-4B",
     tagsLine: "PYTORCH • MEDGEMMA-4B • FASTER R-CNN • GRAD-CAM • TOP 20% KAGGLE",
@@ -799,49 +814,11 @@ export const projects: ProjectItem[] = [
     image: "/projects/covers/explainmyxray-cover.webp",
   },
   {
-    slug: "chakravyuha",
-    name: "Chakravyuha",
-    date: "2026.08",
-    dateLabel: "Aug 2026",
-    stackShort: "Voice, RAG",
-    tagsLine: "PYTHON • WHISPER ASR • INDICBERT • MT5 • FASTAPI • 94.2% INTENT",
-    headline: { value: "94.2%", label: "intent-classification accuracy" },
-    contribution:
-      "Integrated Whisper ASR, fine-tuned IndicBERT intent/entity extraction, Pinecone statutory retrieval, and mT5 multi-step complaint drafting across five Indian languages.",
-    problem:
-      "Filing a legal complaint in India means navigating dense procedural language, often not in the complainant's first language. A voice interface needs multi-step drafting across five languages.",
-    approach:
-      "A voice-first assistant integrating Whisper ASR with fine-tuned IndicBERT, supporting autonomous multi-step legal complaint drafting in Hindi, Tamil, Telugu, Bengali, and English.",
-    result:
-      "94.2% intent-classification accuracy, 91.8% entity-extraction F1, 12.3% Hindi ASR WER, and 88% expert-reviewed legal draft accuracy.",
-    limitations:
-      "Hindi ASR carries a 12.3% word error rate in noisy audio conditions; drafted complaints require legal review before formal filing.",
-    stack: "Python, Whisper ASR, mT5, IndicBERT, FastAPI, Pinecone Vector DB",
-    architecture: {
-      caption: "5-Language Voice-First Legal Complaint Drafting Pipeline",
-      stages: [
-        { label: "WHISPER ASR", sublabel: "HI · TA · TE · BN · EN Speech" },
-        { label: "INDICBERT", sublabel: "94.2% Intent · 91.8% Entity F1", highlight: true },
-        { label: "PINECONE RAG", sublabel: "Statutory Clause Retrieval" },
-        { label: "MT5 DRAFTER", sublabel: "88% Expert-Rated Legal Drafts" },
-      ],
-    },
-    links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/muhammedsayeedurrahman/chakravyuha",
-      },
-    ],
-    bgColor: "#0b0c0e",
-    textColor: "#d4e6dc",
-    accentColor: "#3b63f6",
-    image: "/projects/covers/chakravyuha-cover.webp",
-  },
-  {
     slug: "hearback",
     name: "Hearback",
     date: "2026.09",
     dateLabel: "Sep 2026",
+    categories: ["ai-ml", "systems"],
     event: "DataForge × Pathway × Rime",
     stackShort: "Voice, Python",
     tagsLine: "PYTHON • LIVEKIT AGENTS • RIME TTS • DEEPGRAM • <300MS BARGE-IN",
@@ -882,33 +859,39 @@ export const projects: ProjectItem[] = [
     name: "LAWTRIX",
     date: "2026.08",
     dateLabel: "Aug 2026",
-    stackShort: "NLP, Compliance",
-    tagsLine: "PYTHON • NLP • MSME COMPLIANCE • 96.5% EXTRACTION ACCURACY",
-    headline: { value: "96.5%", label: "payment-term extraction accuracy" },
+    categories: ["ai-ml", "product"],
+    event: "Unified Legal AI · Incorporating Chakravyuha",
+    stackShort: "Legal NLP, Voice RAG",
+    tagsLine: "PYTHON • INDICBERT • WHISPER ASR • MT5 • PINECONE RAG • FASTAPI",
+    headline: { value: "96.5%", label: "MSME extraction · 94.2% 5-lang legal intent" },
     contribution:
-      "Built the MSME contract clause-extraction NLP pipeline, statutory window validator, FastAPI backend, and review UI.",
+      "Architected both stages of the legal-AI lineage: integrated Chakravyuha's 5-language Whisper ASR, fine-tuned IndicBERT intent/entity extraction, Pinecone statutory retrieval, and mT5 drafting pipeline, then evolved it into LAWTRIX's Indian MSME payment-term clause parser, statutory window validator, FastAPI backend, and review workspace.",
     problem:
-      "Indian MSME payment compliance requires auditing dense legal invoices and contracts manually.",
+      "Navigating Indian legal workflows—both auditing dense MSME payment-compliance contracts and drafting procedural complaints across regional languages—demands multilingual extraction and statutory grounding without losing precision.",
     approach:
-      "Compliance-automation NLP pipeline tailored for Indian MSME payment law extraction and validation.",
+      "Unified legal-AI platform combining Chakravyuha's five-language voice-first drafting architecture (Whisper ASR, fine-tuned IndicBERT, Pinecone statutory RAG, and mT5 across Hindi, Tamil, Telugu, Bengali, and English) with LAWTRIX's Indian MSME payment-term compliance extraction and statutory validation engine.",
     result:
-      "96.5% payment-term extraction accuracy and an 80% reduction in manual compliance review time.",
+      "96.5% MSME payment-term extraction accuracy with an 80% reduction in manual compliance review time; multilingual drafting layer achieved 94.2% intent accuracy, 91.8% entity-extraction F1, 12.3% Hindi ASR WER, and 88% expert-reviewed legal draft accuracy.",
     limitations:
-      "Scoped specifically to Indian MSME payment-term clauses; edge-case multi-party addenda still benefit from human legal sign-off.",
-    stack: "Python, NLP, FastAPI, React",
+      "Hindi ASR carries a 12.3% word error rate in noisy audio conditions, and complex multi-party legal addenda or formal filings still require qualified human legal sign-off.",
+    stack: "Python, IndicBERT, Whisper ASR, mT5, Pinecone Vector DB, FastAPI, React",
     architecture: {
-      caption: "MSME Legal Contract Payment-Term Extraction Pipeline",
+      caption: "Unified Multilingual Legal Drafting & MSME Compliance NLP Pipeline",
       stages: [
-        { label: "CONTRACT DOCS", sublabel: "Invoices & MSME Agreements" },
-        { label: "CLAUSE PARSER", sublabel: "NLP Payment-Term Extractor", highlight: true },
-        { label: "COMPLIANCE CHECK", sublabel: "Statutory Window Validation" },
-        { label: "AUDIT REPORT", sublabel: "96.5% Acc · 80% Time Saved" },
+        { label: "VOICE & DOCS", sublabel: "5-Lang Whisper ASR · MSME Contracts" },
+        { label: "INDICBERT NLP", sublabel: "96.5% Clause · 94.2% Intent", highlight: true },
+        { label: "STATUTORY RAG", sublabel: "Pinecone Retrieval & Window Audit" },
+        { label: "MT5 & REVIEW UI", sublabel: "Legal Drafts · 80% Time Saved" },
       ],
     },
     links: [
       {
-        label: "GitHub",
+        label: "LAWTRIX GitHub",
         href: "https://github.com/muhammedsayeedurrahman/LAWTRIX",
+      },
+      {
+        label: "Chakravyuha (v1) GitHub",
+        href: "https://github.com/muhammedsayeedurrahman/chakravyuha",
       },
     ],
     bgColor: "#0c0c0e",
@@ -917,49 +900,11 @@ export const projects: ProjectItem[] = [
     image: "/projects/covers/lawtrix-cover.webp",
   },
   {
-    slug: "dayflow-hrms",
-    name: "Dayflow HRMS",
-    date: "2026.08",
-    dateLabel: "Aug 2026",
-    event: "Odoo × NMIT Hackathon 2026",
-    stackShort: "TypeScript, Prisma",
-    tagsLine: "TYPESCRIPT • REACT • EXPRESS • PRISMA • ODOO × NMIT HACKATHON",
-    contribution:
-      "Built typed Express routes, Prisma relational schema/migrations, and role-based React attendance and leave approval workflows during the hackathon sprint.",
-    problem:
-      "Small teams need lightweight HR attendance, leave, and payroll workflows without bloated enterprise ERP overhead.",
-    approach:
-      "Full-stack HRMS built during Odoo × NMIT Hackathon 2026 with typed Express APIs, Prisma ORM, and a clean React workspace.",
-    result:
-      "End-to-end employee lifecycle, attendance tracking, and approval flows shipped in a single sprint.",
-    limitations:
-      "Hackathon sprint build scoped to core attendance, leave, and directory modules rather than full multi-country tax filing.",
-    stack: "TypeScript, React, Express, Prisma",
-    architecture: {
-      caption: "Typed Full-Stack HR & Attendance Management Architecture",
-      stages: [
-        { label: "REACT UI", sublabel: "Role-Based Employee & HR Views" },
-        { label: "EXPRESS API", sublabel: "Typed Attendance & Leave Routes", highlight: true },
-        { label: "PRISMA ORM", sublabel: "Relational Schema & Migrations" },
-        { label: "APPROVAL FLOW", sublabel: "Audit-Logged Leave Ledger" },
-      ],
-    },
-    links: [
-      {
-        label: "GitHub",
-        href: "https://github.com/muhammedsayeedurrahman/dayflow-hrms-2026",
-      },
-    ],
-    bgColor: "#0b0c0f",
-    textColor: "#dce6f2",
-    accentColor: "#3b63f6",
-    image: "/projects/covers/dayflow-hrms-cover.webp",
-  },
-  {
     slug: "aurashield",
     name: "AURASHIELD",
     date: "2026.05",
     dateLabel: "2026",
+    categories: ["ai-ml", "systems"],
     stackShort: "On-Device Scam AI",
     tagsLine: "PYTHON • ON-DEVICE SCAM DETECTOR • 100% VALIDATION ACCURACY",
     headline: { value: "100%", label: "validation accuracy (scam detector)" },
@@ -992,41 +937,11 @@ export const projects: ProjectItem[] = [
     image: "/projects/covers/aurashield-cover.webp",
   },
   {
-    slug: "politrack",
-    name: "PoliTrack",
-    date: "2026.05",
-    dateLabel: "2026",
-    stackShort: "Full-Stack",
-    tagsLine: "TYPESCRIPT • REACT • NODE.JS • CIVIC DATA TRACKING",
-    contribution:
-      "Built the Node.js search/indexing API and React source-attributed civic policy timeline.",
-    problem:
-      "Tracking policy commitments and public updates in a searchable structured timeline.",
-    approach: "Structured web tracker with clean filtering and source attribution.",
-    result: "Published open-source repository on GitHub.",
-    limitations: "Relies on structured public record ingestion rather than automated live legislative scraping.",
-    stack: "TypeScript, React, Node.js",
-    architecture: {
-      caption: "Structured Civic Timeline & Attribution Web Architecture",
-      stages: [
-        { label: "PUBLIC RECORDS", sublabel: "Structured Policy Entries" },
-        { label: "NODE.JS API", sublabel: "Search & Filter Indexing", highlight: true },
-        { label: "REACT TIMELINE", sublabel: "Source-Linked Progress Cards" },
-      ],
-    },
-    links: [
-      { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/politrack" },
-    ],
-    bgColor: "#0b0c0e",
-    textColor: "#dce4ee",
-    accentColor: "#3b63f6",
-    image: "/projects/covers/politrack-cover.webp",
-  },
-  {
     slug: "returnguard-ai",
     name: "ReturnGuard AI",
     date: "2026.07",
     dateLabel: "Jul 2026",
+    categories: ["ai-ml", "product"],
     event: "Razorpay AI Buildathon 2026",
     stackShort: "Python, Fraud ML",
     tagsLine: "PYTHON • ML • FRAUD ANALYTICS • RAZORPAY AI BUILDATHON",
@@ -1055,125 +970,6 @@ export const projects: ProjectItem[] = [
     textColor: "#ebd7d2",
     accentColor: "#d88a6c",
     image: "/projects/covers/returnguard-ai-cover.webp",
-  },
-  {
-    slug: "smartroute",
-    name: "SmartRoute",
-    date: "2026.04",
-    dateLabel: "Apr 2026",
-    stackShort: "Routing, Maps",
-    tagsLine: "PYTHON • TYPESCRIPT • GRAPH ROUTE OPTIMIZATION",
-    contribution:
-      "Implemented the Python multi-stop graph routing solver and interactive TypeScript map visualization.",
-    problem: "Optimizing multi-stop delivery and commute routes under dynamic constraints.",
-    approach: "Graph-based route planner with interactive visualization.",
-    result: "Open-source routing engine published on GitHub.",
-    limitations: "Uses static/simulated travel-time matrices rather than paid live traffic telemetry feeds.",
-    stack: "Python, TypeScript, Graph Algorithms",
-    architecture: {
-      caption: "Multi-Stop Graph Routing Engine",
-      stages: [
-        { label: "WAYPOINTS", sublabel: "Coordinates & Constraints" },
-        { label: "GRAPH SOLVER", sublabel: "Shortest-Path Optimization", highlight: true },
-        { label: "MAP VIEW", sublabel: "Interactive Route Visualization" },
-      ],
-    },
-    links: [
-      { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/SmartRoute" },
-    ],
-    bgColor: "#0b0d0d",
-    textColor: "#d4e6e0",
-    accentColor: "#6b8cff",
-    image: "/projects/covers/smartroute-cover.webp",
-  },
-  {
-    slug: "blindspot",
-    name: "BlindSpot",
-    date: "2026.03",
-    dateLabel: "Mar 2026",
-    stackShort: "Computer Vision",
-    tagsLine: "PYTHON • OPENCV • PYTORCH • SAFETY DETECTION",
-    contribution:
-      "Built the OpenCV camera frame loop, PyTorch object localization pass, and proximity hazard zone checks.",
-    problem: "Surfacing visual blind spots and hazard zones in real-time camera feeds.",
-    approach: "Real-time vision detection and alert prototype.",
-    result: "Open-source computer vision repository on GitHub.",
-    limitations: "Prototype evaluated on recorded dash/camera streams rather than automotive-grade hardware.",
-    stack: "Python, OpenCV, PyTorch",
-    architecture: {
-      caption: "Real-Time Blind-Spot Hazard Detection Pipeline",
-      stages: [
-        { label: "CAMERA FEED", sublabel: "Frame Capture via OpenCV" },
-        { label: "DETECTOR", sublabel: "PyTorch Object Localization", highlight: true },
-        { label: "ZONE CHECK", sublabel: "Proximity & Hazard Alerts" },
-      ],
-    },
-    links: [
-      { label: "GitHub", href: "https://github.com/muhammedsayeedurrahman/BlindSpot" },
-    ],
-    bgColor: "#0c0b0d",
-    textColor: "#ebe0d0",
-    accentColor: "#d88a6c",
-    image: "/projects/covers/blindspot-cover.webp",
-  },
-  {
-    slug: "realis-nutrition",
-    name: "Realis Nutrition",
-    date: "2026.01",
-    dateLabel: "2026",
-    stackShort: "E-Commerce, QA",
-    tagsLine: "LIVE PRODUCTION WEBSITE • E-COMMERCE • REALIS.IN",
-    contribution:
-      "Executed end-to-end e-commerce platform QA testing at Medfits across catalog browsing, cart variants, and checkout workflows on realis.in.",
-    problem:
-      "Ensuring checkout, catalog, and storefront reliability for a live direct-to-consumer nutrition brand.",
-    approach:
-      "End-to-end e-commerce platform QA testing at Medfits for realis.in across product browsing and shopper flows.",
-    result: "Live production e-commerce storefront serving customers at realis.in.",
-    limitations: "Contribution focused on QA testing and storefront verification at Medfits rather than backend ERP ownership.",
-    stack: "Web, E-Commerce, QA Testing",
-    architecture: {
-      caption: "Production E-Commerce QA & Storefront Verification",
-      stages: [
-        { label: "CATALOG FLOWS", sublabel: "Product & Variant Checks" },
-        { label: "CART & CHECKOUT", sublabel: "End-to-End QA Verification", highlight: true },
-        { label: "LIVE STORE", sublabel: "realis.in Production" },
-      ],
-    },
-    links: [{ label: "Live Site", href: "https://realis.in" }],
-    bgColor: "#0b0d0c",
-    textColor: "#d8e6dc",
-    accentColor: "#7dd3a8",
-    image: "/projects/covers/realis-nutrition-cover.webp",
-  },
-  {
-    slug: "solar-guide",
-    name: "Solar Guide",
-    date: "2026.01",
-    dateLabel: "2026",
-    stackShort: "Next.js, Vercel",
-    tagsLine: "NEXT.JS • LIVE WEB APPLICATION • SOLAR ENERGY GUIDE",
-    contribution:
-      "Designed, built, and deployed the interactive Next.js rooftop solar kW sizing and payback calculator on Vercel.",
-    problem:
-      "Helping homeowners evaluate rooftop solar sizing, savings, and installation steps clearly.",
-    approach: "Interactive web guide and calculator deployed live on Vercel.",
-    result: "Live web application serving users at solarguide.vercel.app.",
-    limitations: "Savings estimates use regional average tariff assumptions rather than utility-specific smart-meter APIs.",
-    stack: "TypeScript, React, Next.js, Vercel",
-    architecture: {
-      caption: "Interactive Rooftop Solar Sizing & Savings Calculator",
-      stages: [
-        { label: "USAGE INPUT", sublabel: "Monthly Bill & Roof Area" },
-        { label: "SIZING ENGINE", sublabel: "kW Capacity & Payback Model", highlight: true },
-        { label: "VERCEL EDGE", sublabel: "solarguide.vercel.app Live" },
-      ],
-    },
-    links: [{ label: "Live Site", href: "https://solarguide.vercel.app" }],
-    bgColor: "#0d0c0a",
-    textColor: "#ebe2cc",
-    accentColor: "#d8a24a",
-    image: "/projects/covers/solar-guide-cover.webp",
   },
 ];
 
@@ -1294,7 +1090,7 @@ export const capabilities: CapabilityGroup[] = [
       {
         name: "Voice Agents & Multilingual Pipelines",
         tools: "Whisper ASR, IndicBERT, mT5, LiveKit Agents, Rime TTS, Deepgram, Sarvam STT",
-        appliedIn: ["BriefReady", "Chakravyuha", "Hearback"],
+        appliedIn: ["BriefReady", "LAWTRIX", "Hearback"],
       },
     ],
   },
@@ -1306,7 +1102,7 @@ export const capabilities: CapabilityGroup[] = [
       {
         name: "Full-Stack Architecture & Production Integration",
         tools: "FastAPI, TypeScript, Next.js, Express, PostgreSQL, Prisma, Docker",
-        appliedIn: ["BriefReady", "MuleCatch", "ProofyX", "Dayflow HRMS"],
+        appliedIn: ["BriefReady", "MuleCatch", "ProofyX", "LAWTRIX"],
       },
     ],
   },

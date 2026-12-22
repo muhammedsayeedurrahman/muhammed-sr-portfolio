@@ -6,11 +6,12 @@ import { AmbientAudio } from "./audio/AmbientAudio";
 import { MotionSystem } from "./interactions/MotionSystem";
 import { SmoothScroll } from "./interactions/SmoothScroll";
 import { mountMuleCatchExplorer } from "./interactions/MuleCatchExplorer";
-import { profile, projects } from "./data/content";
+import { profile, projects, PROJECT_CATEGORIES, type ProjectCategory } from "./data/content";
 import {
   renderHomePage,
   renderAboutPage,
   renderProjectsPage,
+  renderProjectCardsHtml,
   renderProjectDetailPage,
   renderResumePage,
   renderNotFoundPage,
@@ -722,6 +723,134 @@ function bindEvidenceLab(): void {
   });
 }
 
+function bindProjectsDirectory(): void {
+  const grid = document.getElementById("projects-grid");
+  const statusEl = document.getElementById("projects-results-status");
+  const emptyEl = document.getElementById("projects-empty-state");
+  const emptyMsg = document.getElementById("projects-empty-msg");
+  const resetBtn = document.getElementById("projects-reset-btn") as HTMLButtonElement | null;
+  const searchInput = document.getElementById("projects-search-input") as HTMLInputElement | null;
+  const clearBtn = document.getElementById("projects-search-clear") as HTMLButtonElement | null;
+  const sortSelect = document.getElementById("projects-sort-select") as HTMLSelectElement | null;
+  const catBtns = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-project-cat]"));
+
+  if (!grid || !statusEl || !emptyEl) return;
+
+  let activeCat: "all" | ProjectCategory = "all";
+  let query = "";
+  let sortMode: "featured" | "latest" = "featured";
+
+  const indexedProjects = projects.map((item, idx) => ({ item, idx }));
+
+  const applyFilter = () => {
+    const q = query.trim().toLowerCase();
+
+    const filtered = indexedProjects
+      .filter(({ item }) => {
+        const catOk = activeCat === "all" || item.categories.includes(activeCat);
+        if (!catOk) return false;
+        if (!q) return true;
+        const haystack = [
+          item.name,
+          item.slug,
+          item.problem,
+          item.stack,
+          item.tagsLine,
+          item.event || "",
+          item.dateLabel,
+          item.headline?.value || "",
+          item.headline?.label || "",
+          item.categories.join(" "),
+        ]
+          .join(" ")
+          .toLowerCase();
+        return haystack.includes(q);
+      })
+      .sort((a, b) => {
+        if (sortMode === "latest") {
+          const cmp = b.item.date.localeCompare(a.item.date);
+          return cmp !== 0 ? cmp : a.idx - b.idx;
+        }
+        return a.idx - b.idx;
+      })
+      .map((entry) => entry.item);
+
+    catBtns.forEach((btn) => {
+      const match = btn.dataset.projectCat === activeCat;
+      btn.classList.toggle("is-active", match);
+      btn.setAttribute("aria-pressed", String(match));
+    });
+
+    if (clearBtn) clearBtn.hidden = query.length === 0;
+
+    const catLabel =
+      PROJECT_CATEGORIES.find((c) => c.id === activeCat)?.label || "All Projects";
+
+    if (filtered.length === 0) {
+      grid.innerHTML = "";
+      grid.hidden = true;
+      emptyEl.hidden = false;
+      statusEl.textContent = `Showing 0 of ${projects.length} projects`;
+      if (emptyMsg) {
+        emptyMsg.textContent = q
+          ? `No projects match "${query.trim()}"${activeCat !== "all" ? ` in ${catLabel}` : ""}. Try a different term or reset filters.`
+          : `No projects found in ${catLabel}.`;
+      }
+    } else {
+      grid.hidden = false;
+      emptyEl.hidden = true;
+      grid.innerHTML = renderProjectCardsHtml(filtered, 2, true);
+      const suffix =
+        activeCat !== "all"
+          ? ` in ${catLabel}`
+          : q
+            ? ` matching "${query.trim()}"`
+            : "";
+      statusEl.textContent = `Showing ${filtered.length} of ${projects.length} projects${suffix}`;
+      motion.mount();
+    }
+  };
+
+  catBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const cat = btn.dataset.projectCat as "all" | ProjectCategory | undefined;
+      if (cat) {
+        activeCat = cat;
+        applyFilter();
+      }
+    });
+  });
+
+  searchInput?.addEventListener("input", () => {
+    query = searchInput.value;
+    applyFilter();
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    query = "";
+    if (searchInput) {
+      searchInput.value = "";
+      searchInput.focus();
+    }
+    applyFilter();
+  });
+
+  sortSelect?.addEventListener("change", () => {
+    sortMode = sortSelect.value === "latest" ? "latest" : "featured";
+    applyFilter();
+  });
+
+  resetBtn?.addEventListener("click", () => {
+    activeCat = "all";
+    query = "";
+    sortMode = "featured";
+    if (searchInput) searchInput.value = "";
+    if (sortSelect) sortSelect.value = "featured";
+    applyFilter();
+    catBtns[0]?.focus();
+  });
+}
+
 function scrollToSectionId(id: string): void {
   const el = document.getElementById(id);
   if (!el) return;
@@ -774,12 +903,13 @@ function mountRoute(pathname: string, scrollTargetId?: string): void {
     );
   } else if (clean === "/projects") {
     pageContainer.innerHTML = renderProjectsPage();
+    bindProjectsDirectory();
     setWebGLStage("none");
     setActiveDirectNav("home-featured");
     updateSeoMeta(
       "/projects",
-      "Projects (18) — Muhammed Sayeedur Rahman",
-      "18 applied AI, systems engineering, on-device vision, NLP, and web projects with leakage-controlled evaluation."
+      `Projects (${projects.length}) — Muhammed Sayeedur Rahman`,
+      `${projects.length} selected applied AI, systems engineering, on-device vision, multimodal forensics, and voice AI projects with leakage-controlled evaluation.`
     );
   } else if (clean.startsWith("/projects/")) {
     const slug = clean.slice("/projects/".length);
