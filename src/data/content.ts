@@ -139,6 +139,7 @@ export const profile = {
   email: "muhammedsayeedurrahman@gmail.com",
   github: "https://github.com/muhammedsayeedurrahman",
   githubHandle: "@muhammedsayeedurrahman",
+  devpost: "https://devpost.com/muhammedsayeedurrahman",
   linkedin: "https://www.linkedin.com/in/muhammed-sayeedur-rahman-439389324",
   resumeHref: "/Muhammed-Sayeedur-Rahman-Resume.pdf",
   siteUrl: "https://muhammed-sr-portfolio.vercel.app",
@@ -152,7 +153,7 @@ export const profile = {
     "The habit I'm proudest of is auditing my own numbers before anyone else does. I'd rather ship the honest number than the impressive one — every model, pipeline, and safety gate is backed by reproducible seeds, leak-free splits, and automated test suites.",
   goalParagraph2:
     "Seven time-boxed team builds across ISRO, Kaggle MedGemma, Meta PyTorch OpenEnv, iQOO, and Razorpay — plus industry experience as a Data Analyst & Quality Analyst Intern at Jaay Technology (jaay.app) and QA testing on realis.in at Medfits.",
-  endSubtitle: "Got an ambitious AI or systems challenge in mind?",
+  endSubtitle: "Got a hackathon team, AI sprint, or ambitious systems challenge in mind?",
   endTitleLine1: "Let's build",
   endTitleLine2: "something real.",
   ecosystem: [
@@ -171,8 +172,28 @@ export const profile = {
 
 export const activeDeployments: ProjectLink[] = [
   {
+    label: "OfferGraph",
+    href: "https://offergraph-ecru.vercel.app/#/stays",
+  },
+  {
+    label: "HeatGuard",
+    href: "https://heatguard-sage.vercel.app",
+  },
+  {
+    label: "Hearback",
+    href: "https://hearback-h2.vercel.app",
+  },
+  {
+    label: "ShadowNav GNSS",
+    href: "https://demo-hazel-ten-51.vercel.app",
+  },
+  {
     label: "MOGUL RL",
     href: "https://muhammedsayeedurrahman-mogul-logistics.hf.space",
+  },
+  {
+    label: "ExplainMyXray",
+    href: "https://huggingface.co/spaces/ExplainMyXray/ExplainMyXray-MedGemma-Spatial",
   },
   {
     label: "Realis",
@@ -486,6 +507,108 @@ export const certifications = [
 
 export const projects: ProjectItem[] = [
   {
+    slug: "offergraph",
+    name: "OfferGraph",
+    date: "2026.12",
+    dateLabel: "Dec 2026",
+    categories: ["systems", "product", "ai-ml"],
+    event: "VoyageHack 4.0 · TBO",
+    flagshipBadge: "LATEST SHIP",
+    stackShort: "TypeScript, Redis",
+    tagsLine: "TYPESCRIPT • NODE.JS • UPSTASH REDIS • OPENAPI 3.1 • +59.2% DISCOVERY",
+    headline: { value: "+59.2%", label: "more available hotel groups across 24 cities" },
+    contribution:
+      "Built the multi-supplier offer normalisation engine, Redis caching/ranking workflow, and live Vercel quote-comparison interface verified against 123,272 hotel codes and 3,333 Dubai sightseeing listings.",
+    problem:
+      "Multi-supplier travel platforms aggregate thousands of overlapping hotel codes and sightseeing listings, leaving travellers comparing duplicate rooms, hidden mandatory property charges, and inconsistent cancellation terms.",
+    approach:
+      "A Node.js partner library, private HTTP service, and live web demo that groups supplier listings by canonical identity, separates due-now rates from mandatory property charges and refundable deposits, and prioritises available inventory.",
+    result:
+      "Found 390 available property groups vs. 245 baseline (+59.2%) across 24 cities (96,197 rate options) with 0.67 ms p50 local processing; grouped 3,333 Dubai sightseeing listings across 846 sellers to surface 17.4% median cross-seller savings.",
+    limitations:
+      "Hotel availability benchmarks run against the TBO test environment with a 10-minute search cache; Singapore walkthrough data uses synthetic supplier names and rates.",
+    stack: "TypeScript, React, Vite, Node.js, Upstash Redis, Python, OpenAPI 3.1",
+    architecture: {
+      caption: "Multi-Supplier Travel Offer Normalisation & Ranking Pipeline",
+      stages: [
+        { label: "SUPPLIER FEEDS", sublabel: "TBO Hotels · Viator Sightseeing" },
+        { label: "OFFER MATCHER", sublabel: "Canonical Groups · Fee Split", highlight: true },
+        { label: "REDIS RANKING", sublabel: "+59.2% Groups · 0.67ms p50" },
+        { label: "PARTNER SDK & UI", sublabel: "OpenAPI 3.1 · Live Demo" },
+      ],
+    },
+    links: [
+      {
+        label: "Live Demo",
+        href: "https://offergraph-ecru.vercel.app/#/stays",
+      },
+      {
+        label: "GitHub",
+        href: "https://github.com/hameed0342j/offergraph",
+      },
+      {
+        label: "Devpost",
+        href: "https://devpost.com/software/offergraph",
+      },
+    ],
+    image: "/projects/covers/offergraph-cover.webp",
+    bgColor: "#0b0c0d",
+    textColor: "#f0f1ea",
+    accentColor: "#3b63f6",
+    featured: true,
+  },
+  {
+    slug: "countersign",
+    name: "Countersign",
+    date: "2026.12",
+    dateLabel: "Dec 2026",
+    categories: ["systems", "ai-ml", "product"],
+    event: "PayPal AI Hackathon · Netrava IntentLock",
+    flagshipBadge: "AGENT SAFETY",
+    stackShort: "FastAPI, PayPal",
+    tagsLine: "PYTHON • FASTAPI • POSTGRESQL • REACT • PAYPAL SANDBOX • 85 TESTS",
+    headline: { value: "85", label: "automated tests · PayPal Sandbox verified" },
+    contribution:
+      "Engineered the FastAPI backend verification service, PostgreSQL/SQLAlchemy ledger models, and product quality validation ensuring every PayPal order is checked against confirmed user instructions prior to capture.",
+    problem:
+      "AI shopping agents can assemble and execute purchases autonomously, creating a risk of silent price drift, item substitution, or unintended PayPal captures without explicit user sign-off.",
+    approach:
+      "A pre-capture purchase-intent verification firewall that validates every PayPal order payload deterministically against confirmed user constraints before funds are captured, paired with a React approval console.",
+    result:
+      "Verified end-to-end against PayPal Sandbox with 85 automated tests, live Railway deployment, and a full demo walkthrough.",
+    limitations:
+      "Validated in PayPal Sandbox rather than live merchant production processing; real-world rollout requires merchant webhook signing and production PCI/compliance review.",
+    stack: "Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, React, Gemini, Docker",
+    architecture: {
+      caption: "Pre-Capture AI Purchase-Intent Verification Firewall",
+      stages: [
+        { label: "USER INTENT", sublabel: "Signed Price & Item Constraints" },
+        { label: "INTENTLOCK GATE", sublabel: "Deterministic Pre-Capture Check", highlight: true },
+        { label: "AUDIT LEDGER", sublabel: "PostgreSQL · 85 Automated Tests" },
+        { label: "PAYPAL CAPTURE", sublabel: "Sandbox Verified Execution" },
+      ],
+    },
+    links: [
+      {
+        label: "Live Demo",
+        href: "https://wefq-production.up.railway.app/",
+      },
+      {
+        label: "Demo Video",
+        href: "https://www.youtube.com/watch?v=2v3oFFCQt80",
+      },
+      {
+        label: "Devpost",
+        href: "https://devpost.com/software/netrava-intentlock",
+      },
+    ],
+    image: "/projects/covers/countersign-cover.webp",
+    bgColor: "#0a0c0d",
+    textColor: "#e6f2ec",
+    accentColor: "#22c55e",
+    featured: true,
+  },
+  {
     slug: "mulecatch",
     name: "MuleCatch",
     date: "2026.10",
@@ -517,11 +640,66 @@ export const projects: ProjectItem[] = [
       ],
     },
     note: "Repo is private (no public UI screenshot available). Inspect the interactive synthetic-data-only network simulation above or request a code walkthrough.",
+    links: [
+      {
+        label: "Devpost",
+        href: "https://devpost.com/software/mulecatch",
+      },
+    ],
     image: "/projects/covers/mulecatch-cover.webp",
     bgColor: "#0a0a0c",
     textColor: "#f0f1f4",
     accentColor: "#3b63f6",
     featured: true,
+  },
+  {
+    slug: "heatguard",
+    name: "HeatGuard",
+    date: "2026.10",
+    dateLabel: "Oct 2026",
+    categories: ["ai-ml", "systems", "product"],
+    event: "WeMakeDevs · AWS Bedrock",
+    stackShort: "React, AWS SAM",
+    tagsLine: "REACT • AWS SAM • AMAZON BEDROCK • ISO 7243 WBGT PHYSICS • VERCEL",
+    headline: { value: "ISO 7243", label: "WBGT physics + Bedrock shift optimization" },
+    contribution:
+      "Built the WBGT heat-stress physics calculator, AWS SAM serverless API handlers, Amazon Bedrock intervention synthesiser, audit ledger stream, and live React supervisor dashboard.",
+    problem:
+      "Outdoor construction and industrial teams face acute heat-stress windows, yet raw temperature alerts rarely translate into safe, auditable work-rest schedule changes before incidents occur.",
+    approach:
+      "Closed-loop occupational heat-risk intervention system combining deterministic ISO 7243 Wet-Bulb Globe Temperature (WBGT) physics with Amazon Bedrock shift recommendations and mandatory supervisor approve/modify/reject controls.",
+    result:
+      "Shipped full-stack with live Vercel deployment, AWS serverless API bridge, deterministic core test suite, and immutable intervention audit log.",
+    limitations:
+      "Uses site weather feeds and ISO 7243 approximation formulas rather than on-site hardware globe thermometers; supervisor confirmation remains required for all shift interventions.",
+    stack: "React, Vite, Node.js, AWS SAM, Amazon Bedrock, Vercel",
+    architecture: {
+      caption: "Closed-Loop Occupational WBGT Heat-Risk Intervention Pipeline",
+      stages: [
+        { label: "WEATHER FEED", sublabel: "Site Temperature & Humidity" },
+        { label: "WBGT PHYSICS", sublabel: "ISO 7243 Heat-Stress Model", highlight: true },
+        { label: "AWS BEDROCK", sublabel: "Shift & Hydration Plan Synthesis" },
+        { label: "SUPERVISOR UI", sublabel: "Approve / Override + Audit Log" },
+      ],
+    },
+    links: [
+      {
+        label: "Live Demo",
+        href: "https://heatguard-sage.vercel.app",
+      },
+      {
+        label: "GitHub",
+        href: "https://github.com/muhammedsayeedurrahman/heatguard",
+      },
+      {
+        label: "Devpost",
+        href: "https://devpost.com/software/heatguard-12zabm",
+      },
+    ],
+    image: "/projects/covers/heatguard-cover.webp",
+    bgColor: "#0d0b0a",
+    textColor: "#f2eae0",
+    accentColor: "#f59e0b",
   },
   {
     slug: "smartlease-edge",
@@ -712,6 +890,16 @@ export const projects: ProjectItem[] = [
         { label: "GNSS RE-LOCK", sublabel: "Smooth Blend · 161 Tests" },
       ],
     },
+    links: [
+      {
+        label: "Live GNSS Demo",
+        href: "https://demo-hazel-ten-51.vercel.app",
+      },
+      {
+        label: "GitHub",
+        href: "https://github.com/muhammedsayeedurrahman/ShadowNav",
+      },
+    ],
     bgColor: "#0b0c0f",
     textColor: "#e6eaf2",
     accentColor: "#3b63f6",
@@ -798,6 +986,10 @@ export const projects: ProjectItem[] = [
     },
     links: [
       {
+        label: "Live Space",
+        href: "https://huggingface.co/spaces/ExplainMyXray/ExplainMyXray-MedGemma-Spatial",
+      },
+      {
         label: "GitHub",
         href: "https://github.com/muhammedsayeedurrahman/ExplainMyXray",
       },
@@ -845,6 +1037,10 @@ export const projects: ProjectItem[] = [
     },
     links: [
       {
+        label: "Live Demo",
+        href: "https://hearback-h2.vercel.app",
+      },
+      {
         label: "GitHub",
         href: "https://github.com/muhammedsayeedurrahman/hearback",
       },
@@ -885,6 +1081,14 @@ export const projects: ProjectItem[] = [
       ],
     },
     links: [
+      {
+        label: "LAWTRIX Live",
+        href: "https://law-six-mocha.vercel.app",
+      },
+      {
+        label: "Chakravyuha Live",
+        href: "https://chakravyuha-frontend.vercel.app",
+      },
       {
         label: "LAWTRIX GitHub",
         href: "https://github.com/muhammedsayeedurrahman/LAWTRIX",

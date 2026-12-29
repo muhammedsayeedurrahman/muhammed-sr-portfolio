@@ -390,6 +390,7 @@ function renderFooterAndEnd(nextLabel: string, nextRoute: string): string {
           <div class="footer-col-label">Links</div>
           <div class="footer-socials-list">
             <a class="footer-socials-line" href="${profile.github}" target="_blank" rel="noopener noreferrer">↗ GitHub</a>
+            <a class="footer-socials-line" href="${profile.devpost}" target="_blank" rel="noopener noreferrer">↗ Devpost</a>
             <a class="footer-socials-line" href="${profile.linkedin}" target="_blank" rel="noopener noreferrer">↗ LinkedIn</a>
             <a class="footer-socials-line" href="/resume" data-route="/resume">↗ Resume (PDF)</a>
             <a class="footer-socials-line" href="/projects" data-route="/projects">↗ All Projects (${projects.length})</a>
